@@ -24,7 +24,6 @@ export function LabView({
   onComplete,
   onNextLab,
 }: LabViewProps) {
-  const [code, setCode] = useState(lab.starterCode)
   const [keystrokes, setKeystrokes] = useState(0)
   const [recentKeys, setRecentKeys] = useState<string[]>([])
   const [resetCounter, setResetCounter] = useState(0)
@@ -34,7 +33,6 @@ export function LabView({
   const [completed, setCompleted] = useState(false)
 
   useEffect(() => {
-    setCode(lab.starterCode)
     setKeystrokes(0)
     setRecentKeys([])
     setHintIndex(0)
@@ -44,7 +42,6 @@ export function LabView({
   }, [lab])
 
   const handleCodeChange = (nextCode: string) => {
-    setCode(nextCode)
     if (!completed && isLabComplete(nextCode, lab.targetCode)) {
       setCompleted(true)
       onComplete(lab.id, keystrokes)
@@ -57,7 +54,6 @@ export function LabView({
   }
 
   const handleReset = () => {
-    setCode(lab.starterCode)
     setKeystrokes(0)
     setRecentKeys([])
     setCompleted(false)
@@ -139,7 +135,7 @@ export function LabView({
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <VimEditor
-            initialCode={code}
+            initialCode={lab.starterCode}
             language={lab.language}
             resetKey={`${lab.id}-${resetCounter}`}
             onChange={handleCodeChange}
