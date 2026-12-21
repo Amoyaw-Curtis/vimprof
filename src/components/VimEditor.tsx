@@ -151,6 +151,14 @@ export function VimEditor({
             borderLeftColor: '#38bdf8',
             borderLeftWidth: '2px',
           },
+          '.cm-fat-cursor': {
+            backgroundColor: '#10b981 !important',
+            color: '#09090b !important',
+          },
+          '&:not(.cm-focused) .cm-fat-cursor': {
+            backgroundColor: 'rgba(16, 185, 129, 0.35) !important',
+            outline: '1px solid #10b981',
+          },
           '.cm-activeLine': {
             backgroundColor: 'rgba(255, 255, 255, 0.05)',
           },
@@ -189,7 +197,7 @@ export function VimEditor({
       ? 'bg-sky-500 text-zinc-950 border-sky-400'
       : vimMode === 'VISUAL'
         ? 'bg-amber-400 text-zinc-950 border-amber-300'
-        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        : 'bg-emerald-500 text-zinc-950 border-emerald-400'
 
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
