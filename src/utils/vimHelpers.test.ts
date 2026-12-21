@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { VIM_LABS } from '../data/labs'
+import { VIM_TIPS } from '../data/tips'
+import {
+  formatTipAsMarkdown,
+  isLabComplete,
+  normalizeCode,
+  searchTipsAndLabs,
+} from './vimHelpers'
+
+describe('normalizeCode & isLabComplete', () => {
+  it('normalizes CRLF and trailing whitespace', () => {
+    expect(normalizeCode('const a = 1  \r\nconst b = 2\t\n\n')).toBe(
+      'const a = 1\nconst b = 2',
+    )
+  })
+
+  it('matches target code ignoring trailing spaces and newline style', () => {
+    expect(isLabComplete('const x = 1  \r\n', 'const x = 1\n')).toBe(true)
+    expect(isLabComplete('const x = 2', 'const x = 1')).toBe(false)
+  })
+})
+
+describe('searchTipsAndLabs', () => {
+  it('matches intent keywords across tips', () => {
+    const res = searchTipsAndLabs('jsx tag', 'react', VIM_TIPS, VIM_LABS)
+    expect(res.tips.some((t) => t.id === 'tip-react-cit')).toBe(true)
+    expect(res.tips.every((t) => t.context === 'react')).toBe(true)
+  })
+
+  it('matches go struct tag tips', () => {
+    const res = searchTipsAndLabs('struct tag', 'go', VIM_TIPS, VIM_LABS)
+    expect(res.tips.some((t) => t.id === 'tip-go-struct-tag')).toBe(true)
+  })
+})
+
+describe('formatTipAsMarkdown', () => {
+  it('formats a tip cleanly for Amonote', () => {
+    const md = formatTipAsMarkdown(VIM_TIPS[0])
+    expect(md).toContain(`### ${VIM_TIPS[0].title}`)
+    expect(md).toContain(VIM_TIPS[0].keys)
+  })
+})

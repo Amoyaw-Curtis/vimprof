@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react'
+import { BookOpen, Compass, Search, Terminal } from 'lucide-react'
+import { VIM_LABS } from './data/labs'
+import { VIM_TIPS } from './data/tips'
+import { useProgress } from './hooks/useProgress'
+import { CommandPalette } from './components/CommandPalette'
+import { LearningPathView } from './components/LearningPathView'
+import { LabView } from './components/LabView'
+import { CheatSheetView } from './components/CheatSheetView'
+
+type ActiveTab = 'path' | 'labs' | 'cheatsheet'
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('path')
+  const [activeLabId, setActiveLabId] = useState<string>(VIM_LABS[0].id)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const { progress, markLabComplete, toggleBookmark } = useProgress()
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  const activeLabIndex = VIM_LABS.findIndex((l) => l.id === activeLabId)
+  const activeLab = VIM_LABS[activeLabIndex] ?? VIM_LABS[0]
+  const nextLab =
+    activeLabIndex >= 0 && activeLabIndex < VIM_LABS.length - 1
+      ? VIM_LABS[activeLabIndex + 1]
+      : undefined
+
+  const handleSelectLab = (labId: string) => {
+    setActiveLabId(labId)
+    setActiveTab('labs')
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-6">
+            <button
+              onClick={() => setActiveTab('path')}
+              className="flex items-center gap-2 font-mono text-base font-bold tracking-tight text-zinc-100"
+            >
+              <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-400 ring-1 ring-emerald-500/40">
+                :vp
+              </span>
+              VimProf
+            </button>
+
+            <nav className="flex items-center gap-1">
+              <button
+                onClick={() => setActiveTab('path')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'path'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Learning Path
+              </button>
+              <button
+                onClick={() => setActiveTab('labs')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'labs'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                Interactive Labs
+              </button>
+              <button
+                onClick={() => setActiveTab('cheatsheet')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'cheatsheet'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                Cheat Sheet
+              </button>
+            </nav>
+          </div>
+
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Quick Lookup...</span>
+            <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        {activeTab === 'path' && (
+          <LearningPathView
+            labs={VIM_LABS}
+            progress={progress}
+            onSelectLab={handleSelectLab}
+          />
+        )}
+
+        {activeTab === 'labs' && (
+          <LabView
+            lab={activeLab}
+            bestKeystrokes={progress.completedLabs[activeLab.id]?.bestKeystrokes}
+            onComplete={markLabComplete}
+            onNextLab={
+              nextLab ? () => setActiveLabId(nextLab.id) : undefined
+            }
+          />
+        )}
+
+        {activeTab === 'cheatsheet' && (
+          <CheatSheetView
+            tips={VIM_TIPS}
+            bookmarkedTips={progress.bookmarkedTips}
+            onToggleBookmark={toggleBookmark}
+          />
+        )}
+      </main>
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        tips={VIM_TIPS}
+        labs={VIM_LABS}
+        onSelectLab={handleSelectLab}
+      />
+    </div>
+  )
+}
+
+export default App
