@@ -19,6 +19,15 @@ export function isLabComplete(current: string, target: string): boolean {
   return normalizeCode(current) === normalizeCode(target)
 }
 
+/**
+ * Counts Vim keystrokes in a sequence where angle-bracket tokens
+ * like <Esc>, <CR>, or <C-v> count as 1 keystroke each.
+ */
+export function countVimKeystrokes(sequence: string): number {
+  const tokens = sequence.match(/<[^>]+>|./g)
+  return tokens ? tokens.length : 0
+}
+
 export interface SearchResults {
   tips: VimTip[]
   labs: VimLab[]

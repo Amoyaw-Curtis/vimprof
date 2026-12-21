@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { VIM_LABS } from '../data/labs'
 import { VIM_TIPS } from '../data/tips'
 import {
+  countVimKeystrokes,
   formatTipAsMarkdown,
   isLabComplete,
   normalizeCode,
@@ -39,5 +40,12 @@ describe('formatTipAsMarkdown', () => {
     const md = formatTipAsMarkdown(VIM_TIPS[0])
     expect(md).toContain(`### ${VIM_TIPS[0].title}`)
     expect(md).toContain(VIM_TIPS[0].keys)
+  })
+})
+
+describe('countVimKeystrokes', () => {
+  it('counts angle-bracket tokens as 1 keystroke each', () => {
+    expect(countVimKeystrokes('<C-v>2jIexport <Esc>')).toBe(12)
+    expect(countVimKeystrokes('f(da(x')).toBe(6)
   })
 })

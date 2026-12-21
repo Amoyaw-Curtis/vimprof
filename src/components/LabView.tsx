@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   CheckCircle2,
@@ -25,6 +25,7 @@ export function LabView({
   onNextLab,
 }: LabViewProps) {
   const [keystrokes, setKeystrokes] = useState(0)
+  const keystrokesRef = useRef(0)
   const [recentKeys, setRecentKeys] = useState<string[]>([])
   const [resetCounter, setResetCounter] = useState(0)
   const [showTarget, setShowTarget] = useState(true)
@@ -33,6 +34,7 @@ export function LabView({
   const [completed, setCompleted] = useState(false)
 
   useEffect(() => {
+    keystrokesRef.current = 0
     setKeystrokes(0)
     setRecentKeys([])
     setHintIndex(0)
@@ -44,16 +46,18 @@ export function LabView({
   const handleCodeChange = (nextCode: string) => {
     if (!completed && isLabComplete(nextCode, lab.targetCode)) {
       setCompleted(true)
-      onComplete(lab.id, keystrokes)
+      onComplete(lab.id, keystrokesRef.current)
     }
   }
 
   const handleKeystroke = (label: string) => {
-    setKeystrokes((k) => k + 1)
+    keystrokesRef.current += 1
+    setKeystrokes(keystrokesRef.current)
     setRecentKeys((prev) => [...prev.slice(-11), label])
   }
 
   const handleReset = () => {
+    keystrokesRef.current = 0
     setKeystrokes(0)
     setRecentKeys([])
     setCompleted(false)

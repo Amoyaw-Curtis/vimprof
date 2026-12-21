@@ -61,7 +61,8 @@ export function VimEditor({
   onKeystrokeRef.current = onKeystroke
 
   useEffect(() => {
-    if (!containerRef.current) return
+    const el = containerRef.current
+    if (!el) return
 
     const updateListener = EditorView.updateListener.of((update) => {
       if (update.docChanged) {
@@ -69,22 +70,20 @@ export function VimEditor({
       }
     })
 
-    const keyListener = EditorView.domEventHandlers({
-      keydown: (event) => {
-        const label = formatKeyLabel(event)
-        if (label) {
-          onKeystrokeRef.current(label)
-        }
-        // Read Vim mode on next microtask after CodeMirror Vim processes the key
-        queueMicrotask(() => {
-          if (!viewRef.current) return
-          const cm = getCM(viewRef.current)
-          const mode = cm?.state?.vim?.mode ?? 'normal'
-          setVimMode(mode.toUpperCase())
-        })
-        return false
-      },
-    })
+    const handleDomKeyDown = (event: KeyboardEvent) => {
+      const label = formatKeyLabel(event)
+      if (label) {
+        onKeystrokeRef.current(label)
+      }
+      // Read Vim mode on next microtask after CodeMirror Vim processes the key
+      queueMicrotask(() => {
+        if (!viewRef.current) return
+        const cm = getCM(viewRef.current)
+        const mode = cm?.state?.vim?.mode ?? 'normal'
+        setVimMode(mode.toUpperCase())
+      })
+    }
+    el.addEventListener('keydown', handleDomKeyDown, true)
 
     const state = EditorState.create({
       doc: initialCode,
@@ -96,7 +95,6 @@ export function VimEditor({
         getLanguageExtension(language),
         oneDark,
         updateListener,
-        keyListener,
         EditorView.theme({
           '&': {
             fontSize: '14px',
@@ -117,13 +115,14 @@ export function VimEditor({
 
     const view = new EditorView({
       state,
-      parent: containerRef.current,
+      parent: el,
     })
     viewRef.current = view
     setVimMode('NORMAL')
     view.focus()
 
     return () => {
+      el.removeEventListener('keydown', handleDomKeyDown, true)
       view.destroy()
       viewRef.current = null
     }
