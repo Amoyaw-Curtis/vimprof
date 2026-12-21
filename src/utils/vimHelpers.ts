@@ -28,6 +28,27 @@ export function countVimKeystrokes(sequence: string): number {
   return tokens ? tokens.length : 0
 }
 
+/**
+ * Finds the integer under or after `ch` on `lineText` and adjusts it by `delta`.
+ */
+export function adjustNumberInLine(
+  lineText: string,
+  ch: number,
+  delta: number,
+): { start: number; end: number; replacement: string } | null {
+  const regex = /-?\d+/g
+  let match: RegExpExecArray | null
+  while ((match = regex.exec(lineText)) !== null) {
+    const start = match.index
+    const end = start + match[0].length
+    if (end > ch) {
+      const nextVal = String(parseInt(match[0], 10) + delta)
+      return { start, end, replacement: nextVal }
+    }
+  }
+  return null
+}
+
 export interface SearchResults {
   tips: VimTip[]
   labs: VimLab[]

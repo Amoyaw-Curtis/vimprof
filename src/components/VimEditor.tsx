@@ -7,8 +7,41 @@ import { javascript } from '@codemirror/lang-javascript'
 import { vue } from '@codemirror/lang-vue'
 import { go } from '@codemirror/lang-go'
 import { markdown } from '@codemirror/lang-markdown'
-import { getCM, vim } from '@replit/codemirror-vim'
+import { getCM, Vim, vim } from '@replit/codemirror-vim'
 import { VimLab } from '../types/vim'
+import { adjustNumberInLine } from '../utils/vimHelpers'
+
+let vimActionsRegistered = false
+
+function ensureVimNumberActions() {
+  if (vimActionsRegistered) return
+  vimActionsRegistered = true
+
+  const registerAdjust = (name: string, sign: 1 | -1) => {
+    Vim.defineAction(name, (cm, actionArgs) => {
+      const count = actionArgs.repeat || 1
+      const cursor = cm.getCursor()
+      const lineText = cm.getLine(cursor.line)
+      const result = adjustNumberInLine(lineText, cursor.ch, sign * count)
+      if (!result) return
+      cm.replaceRange(
+        result.replacement,
+        { line: cursor.line, ch: result.start },
+        { line: cursor.line, ch: result.end },
+      )
+      cm.setCursor({
+        line: cursor.line,
+        ch: result.start + result.replacement.length - 1,
+      })
+    })
+  }
+
+  registerAdjust('incrementNumber', 1)
+  registerAdjust('decrementNumber', -1)
+
+  Vim.mapCommand('<C-a>', 'action', 'incrementNumber', {}, { context: 'normal' })
+  Vim.mapCommand('<C-x>', 'action', 'decrementNumber', {}, { context: 'normal' })
+}
 
 interface VimEditorProps {
   initialCode: string
@@ -61,6 +94,7 @@ export function VimEditor({
   onKeystrokeRef.current = onKeystroke
 
   useEffect(() => {
+    ensureVimNumberActions()
     const el = containerRef.current
     if (!el) return
 
@@ -109,6 +143,28 @@ export function VimEditor({
             backgroundColor: '#09090b',
             borderRight: '1px solid #27272a',
           },
+          '.cm-content': {
+            color: '#f4f4f5',
+            caretColor: '#38bdf8',
+          },
+          '.cm-cursor, .cm-dropCursor': {
+            borderLeftColor: '#38bdf8',
+            borderLeftWidth: '2px',
+          },
+          '.cm-activeLine': {
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          },
+          '.cm-vim-panel': {
+            backgroundColor: '#18181b',
+            color: '#f4f4f5',
+            padding: '4px 8px',
+            borderTop: '1px solid #27272a',
+          },
+          '.cm-vim-panel input': {
+            color: '#f4f4f5',
+            backgroundColor: 'transparent',
+            outline: 'none',
+          },
         }),
       ],
     })
@@ -130,9 +186,9 @@ export function VimEditor({
 
   const modeBadgeColor =
     vimMode === 'INSERT'
-      ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+      ? 'bg-sky-500 text-zinc-950 border-sky-400'
       : vimMode === 'VISUAL'
-        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        ? 'bg-amber-400 text-zinc-950 border-amber-300'
         : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
 
   return (

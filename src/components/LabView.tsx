@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -13,15 +14,21 @@ import { VimEditor } from './VimEditor'
 
 interface LabViewProps {
   lab: VimLab
+  labIndex: number
+  totalLabs: number
   bestKeystrokes?: number
   onComplete: (labId: string, keystrokes: number) => void
+  onPrevLab?: () => void
   onNextLab?: () => void
 }
 
 export function LabView({
   lab,
+  labIndex,
+  totalLabs,
   bestKeystrokes,
   onComplete,
+  onPrevLab,
   onNextLab,
 }: LabViewProps) {
   const [keystrokes, setKeystrokes] = useState(0)
@@ -66,6 +73,28 @@ export function LabView({
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <button
+          onClick={onPrevLab}
+          disabled={!onPrevLab}
+          className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Previous Lab
+        </button>
+        <span className="font-mono text-xs text-zinc-500">
+          Lab {labIndex} of {totalLabs}
+        </span>
+        <button
+          onClick={onNextLab}
+          disabled={!onNextLab}
+          className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next Lab
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">

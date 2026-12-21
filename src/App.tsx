@@ -29,6 +29,7 @@ export function App() {
 
   const activeLabIndex = VIM_LABS.findIndex((l) => l.id === activeLabId)
   const activeLab = VIM_LABS[activeLabIndex] ?? VIM_LABS[0]
+  const prevLab = activeLabIndex > 0 ? VIM_LABS[activeLabIndex - 1] : undefined
   const nextLab =
     activeLabIndex >= 0 && activeLabIndex < VIM_LABS.length - 1
       ? VIM_LABS[activeLabIndex + 1]
@@ -116,8 +117,13 @@ export function App() {
         {activeTab === 'labs' && (
           <LabView
             lab={activeLab}
+            labIndex={activeLabIndex + 1}
+            totalLabs={VIM_LABS.length}
             bestKeystrokes={progress.completedLabs[activeLab.id]?.bestKeystrokes}
             onComplete={markLabComplete}
+            onPrevLab={
+              prevLab ? () => setActiveLabId(prevLab.id) : undefined
+            }
             onNextLab={
               nextLab ? () => setActiveLabId(nextLab.id) : undefined
             }

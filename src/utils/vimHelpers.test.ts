@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { VIM_LABS } from '../data/labs'
 import { VIM_TIPS } from '../data/tips'
 import {
+  adjustNumberInLine,
   countVimKeystrokes,
   formatTipAsMarkdown,
   isLabComplete,
@@ -47,5 +48,20 @@ describe('countVimKeystrokes', () => {
   it('counts angle-bracket tokens as 1 keystroke each', () => {
     expect(countVimKeystrokes('<C-v>2jIexport <Esc>')).toBe(12)
     expect(countVimKeystrokes('f(da(x')).toBe(6)
+  })
+})
+
+describe('adjustNumberInLine', () => {
+  it('increments port := 3000 by 5080 to 8080', () => {
+    const res = adjustNumberInLine('\tport := 3000', 0, 5080)
+    expect(res).toEqual({ start: 9, end: 13, replacement: '8080' })
+  })
+
+  it('decrements negative and positive numbers', () => {
+    expect(adjustNumberInLine('count = 10', 8, -3)).toEqual({
+      start: 8,
+      end: 10,
+      replacement: '7',
+    })
   })
 })
