@@ -4,6 +4,7 @@ import { VIM_TIPS } from '../data/tips'
 import {
   adjustNumberInLine,
   countVimKeystrokes,
+  findTagRange,
   formatTipAsMarkdown,
   isLabComplete,
   normalizeCode,
@@ -63,5 +64,25 @@ describe('adjustNumberInLine', () => {
       end: 10,
       replacement: '7',
     })
+  })
+})
+
+describe('findTagRange', () => {
+  const sample = '<div className="box"><span className="text-sm">Offline</span></div>'
+
+  it('finds inner tag range when cursor is inside opening tag attribute', () => {
+    const offset = sample.indexOf('text-sm')
+    const range = findTagRange(sample, offset, true)
+    expect(range).not.toBeNull()
+    expect(sample.slice(range!.from, range!.to)).toBe('Offline')
+  })
+
+  it('finds around tag range when cursor is inside tag body', () => {
+    const offset = sample.indexOf('Offline')
+    const range = findTagRange(sample, offset, false)
+    expect(range).not.toBeNull()
+    expect(sample.slice(range!.from, range!.to)).toBe(
+      '<span className="text-sm">Offline</span>',
+    )
   })
 })

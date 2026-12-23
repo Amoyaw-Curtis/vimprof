@@ -49,6 +49,80 @@ export function adjustNumberInLine(
   return null
 }
 
+/**
+ * Finds the inner or around range of the innermost JSX/HTML/Vue tag enclosing `offset`,
+ * or the next tag starting at or after `offset` on the same line.
+ */
+export function findTagRange(
+  docText: string,
+  offset: number,
+  inner: boolean,
+): { from: number; to: number } | null {
+  interface TagPair {
+    openStart: number
+    openEnd: number
+    closeStart: number
+    closeEnd: number
+  }
+  const stack: Array<{ name: string; openStart: number; openEnd: number }> = []
+  const pairs: TagPair[] = []
+  const tagRegex = /<\/?([A-Za-z][A-Za-z0-9._-]*)(\s[^<>]*?)?\/?>/g
+
+  let match: RegExpExecArray | null
+  while ((match = tagRegex.exec(docText)) !== null) {
+    const full = match[0]
+    const name = match[1]
+    const start = match.index
+    const end = start + full.length
+
+    if (full.startsWith('</')) {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].name === name) {
+          const open = stack.splice(i, 1)[0]
+          pairs.push({
+            openStart: open.openStart,
+            openEnd: open.openEnd,
+            closeStart: start,
+            closeEnd: end,
+          })
+          break
+        }
+      }
+    } else if (!full.endsWith('/>')) {
+      stack.push({ name, openStart: start, openEnd: end })
+    }
+  }
+
+  let best: TagPair | null = null
+  for (const p of pairs) {
+    if (offset >= p.openStart && offset <= p.closeEnd) {
+      if (
+        !best ||
+        p.closeEnd - p.openStart < best.closeEnd - best.openStart
+      ) {
+        best = p
+      }
+    }
+  }
+
+  if (!best) {
+    const lineEndIdx = docText.indexOf('\n', offset)
+    const lineEnd = lineEndIdx === -1 ? docText.length : lineEndIdx
+    for (const p of pairs) {
+      if (p.openStart >= offset && p.openStart <= lineEnd) {
+        if (!best || p.openStart < best.openStart) {
+          best = p
+        }
+      }
+    }
+  }
+
+  if (!best) return null
+  return inner
+    ? { from: best.openEnd, to: best.closeStart }
+    : { from: best.openStart, to: best.closeEnd }
+}
+
 export interface SearchResults {
   tips: VimTip[]
   labs: VimLab[]

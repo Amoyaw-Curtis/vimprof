@@ -9,30 +9,35 @@ import { go } from '@codemirror/lang-go'
 import { markdown } from '@codemirror/lang-markdown'
 import { getCM, Vim, vim } from '@replit/codemirror-vim'
 import { VimLab } from '../types/vim'
-import { adjustNumberInLine } from '../utils/vimHelpers'
+import { adjustNumberInLine, findTagRange } from '../utils/vimHelpers'
 
-let vimActionsRegistered = false
+let vimExtensionsRegistered = false
 
-function ensureVimNumberActions() {
-  if (vimActionsRegistered) return
-  vimActionsRegistered = true
+function ensureVimCustomExtensions() {
+  if (vimExtensionsRegistered) return
+  vimExtensionsRegistered = true
 
   const registerAdjust = (name: string, sign: 1 | -1) => {
     Vim.defineAction(name, (cm, actionArgs) => {
       const count = actionArgs.repeat || 1
       const cursor = cm.getCursor()
-      const lineText = cm.getLine(cursor.line)
-      const result = adjustNumberInLine(lineText, cursor.ch, sign * count)
-      if (!result) return
-      cm.replaceRange(
-        result.replacement,
-        { line: cursor.line, ch: result.start },
-        { line: cursor.line, ch: result.end },
-      )
-      cm.setCursor({
-        line: cursor.line,
-        ch: result.start + result.replacement.length - 1,
-      })
+      const lastLine = cm.lastLine()
+      for (let line = cursor.line; line <= lastLine; line++) {
+        const lineText = cm.getLine(line)
+        const startCh = line === cursor.line ? cursor.ch : 0
+        const result = adjustNumberInLine(lineText, startCh, sign * count)
+        if (!result) continue
+        cm.replaceRange(
+          result.replacement,
+          { line, ch: result.start },
+          { line, ch: result.end },
+        )
+        cm.setCursor({
+          line,
+          ch: result.start + result.replacement.length - 1,
+        })
+        return
+      }
     })
   }
 
@@ -41,6 +46,23 @@ function ensureVimNumberActions() {
 
   Vim.mapCommand('<C-a>', 'action', 'incrementNumber', {}, { context: 'normal' })
   Vim.mapCommand('<C-x>', 'action', 'decrementNumber', {}, { context: 'normal' })
+
+  const registerTagMotion = (name: string, inner: boolean, keys: string) => {
+    Vim.defineMotion(name, (cm, head) => {
+      const docText = cm.getValue()
+      const offset = cm.indexFromPos(head)
+      const range = findTagRange(docText, offset, inner)
+      if (!range) return head
+      const start = cm.posFromIndex(range.from)
+      const end = cm.posFromIndex(range.to)
+      return [start, end]
+    })
+    Vim.mapCommand(keys, 'motion', name, {}, { context: 'operator-pending' })
+    Vim.mapCommand(keys, 'motion', name, {}, { context: 'visual' })
+  }
+
+  registerTagMotion('innerTagMotion', true, 'it')
+  registerTagMotion('aroundTagMotion', false, 'at')
 }
 
 interface VimEditorProps {
@@ -94,7 +116,7 @@ export function VimEditor({
   onKeystrokeRef.current = onKeystroke
 
   useEffect(() => {
-    ensureVimNumberActions()
+    ensureVimCustomExtensions()
     const el = containerRef.current
     if (!el) return
 
