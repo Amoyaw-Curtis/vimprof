@@ -165,8 +165,8 @@ export function LabView({
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-3">
           <VimEditor
             initialCode={lab.starterCode}
             language={lab.language}
@@ -196,7 +196,7 @@ export function LabView({
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
             <button
               onClick={() => setShowTarget((v) => !v)}
@@ -209,7 +209,7 @@ export function LabView({
               <span className="text-zinc-500">{showTarget ? 'Hide' : 'Show'}</span>
             </button>
             {showTarget && (
-              <pre className="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-300">
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-300">
                 {lab.targetCode}
               </pre>
             )}
