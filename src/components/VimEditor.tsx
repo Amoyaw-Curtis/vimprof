@@ -57,8 +57,7 @@ function ensureVimCustomExtensions() {
       const end = cm.posFromIndex(range.to)
       return [start, end]
     })
-    Vim.mapCommand(keys, 'motion', name, {}, { context: 'operator-pending' })
-    Vim.mapCommand(keys, 'motion', name, {}, { context: 'visual' })
+    Vim.mapCommand(keys, 'motion', name, {}, {})
   }
 
   registerTagMotion('innerTagMotion', true, 'it')
