@@ -39,10 +39,15 @@ export function adjustNumberInLine(
   const regex = /-?\d+/g
   let match: RegExpExecArray | null
   while ((match = regex.exec(lineText)) !== null) {
-    const start = match.index
-    const end = start + match[0].length
+    const isHyphenated =
+      match[0].startsWith('-') &&
+      match.index > 0 &&
+      /[A-Za-z0-9_]/.test(lineText[match.index - 1])
+    const start = isHyphenated ? match.index + 1 : match.index
+    const end = match.index + match[0].length
+    const numStr = isHyphenated ? match[0].slice(1) : match[0]
     if (end > ch) {
-      const nextVal = String(parseInt(match[0], 10) + delta)
+      const nextVal = String(parseInt(numStr, 10) + delta)
       return { start, end, replacement: nextVal }
     }
   }

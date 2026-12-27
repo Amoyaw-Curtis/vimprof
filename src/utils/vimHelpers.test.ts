@@ -74,6 +74,14 @@ describe('adjustNumberInLine', () => {
       replacement: '7',
     })
   })
+
+  it('does not treat hyphen in bg-zinc-900/50 as a negative sign', () => {
+    expect(adjustNumberInLine('bg-zinc-900/50', 0, 1)).toEqual({
+      start: 8,
+      end: 11,
+      replacement: '901',
+    })
+  })
 })
 
 describe('findTagRange', () => {
