@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EditorState, Extension } from '@codemirror/state'
-import { EditorView, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { javascript } from '@codemirror/lang-javascript'
@@ -134,8 +134,11 @@ export function VimEditor({
       queueMicrotask(() => {
         if (!viewRef.current) return
         const cm = getCM(viewRef.current)
-        const mode = cm?.state?.vim?.mode ?? 'normal'
-        setVimMode(mode.toUpperCase())
+        const vimState = cm?.state?.vim
+        const mode = vimState?.visualBlock
+          ? 'VISUAL BLOCK'
+          : (vimState?.mode ?? 'normal').toUpperCase()
+        setVimMode(mode)
       })
     }
     el.addEventListener('keydown', handleDomKeyDown, true)
@@ -143,6 +146,8 @@ export function VimEditor({
     const state = EditorState.create({
       doc: initialCode,
       extensions: [
+        EditorState.allowMultipleSelections.of(true),
+        drawSelection(),
         vim(),
         lineNumbers(),
         history(),
@@ -216,7 +221,7 @@ export function VimEditor({
   const modeBadgeColor =
     vimMode === 'INSERT'
       ? 'bg-sky-500 text-zinc-950 border-sky-400'
-      : vimMode === 'VISUAL'
+      : vimMode.startsWith('VISUAL')
         ? 'bg-amber-400 text-zinc-950 border-amber-300'
         : 'bg-emerald-500 text-zinc-950 border-emerald-400'
 
