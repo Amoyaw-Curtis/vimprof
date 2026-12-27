@@ -110,6 +110,8 @@ export function VimEditor({
   const [vimMode, setVimMode] = useState<string>('NORMAL')
   const [recordingReg, setRecordingReg] = useState<string | null>(null)
 
+  const initialCodeRef = useRef(initialCode)
+  initialCodeRef.current = initialCode
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const onKeystrokeRef = useRef(onKeystroke)
@@ -198,7 +200,7 @@ export function VimEditor({
     el.addEventListener('keydown', handleDomKeyDown, true)
 
     const state = EditorState.create({
-      doc: initialCode,
+      doc: initialCodeRef.current,
       extensions: [
         EditorState.allowMultipleSelections.of(true),
         drawSelection(),
@@ -270,7 +272,7 @@ export function VimEditor({
       view.destroy()
       viewRef.current = null
     }
-  }, [initialCode, language, resetKey])
+  }, [language, resetKey])
 
   const modeBadgeColor =
     vimMode === 'INSERT'
