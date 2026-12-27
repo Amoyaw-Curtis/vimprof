@@ -130,10 +130,10 @@ export function LabView({
         : 'B'
   const gradeClass =
     grade === 'S'
-      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+      ? 'bg-emerald-400 text-zinc-950 border-emerald-300'
       : grade === 'A'
-        ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        ? 'bg-sky-400 text-zinc-950 border-sky-300'
+        : 'bg-amber-400 text-zinc-950 border-amber-300'
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
