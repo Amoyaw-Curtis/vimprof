@@ -108,6 +108,7 @@ export function VimEditor({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef<EditorView | null>(null)
   const [vimMode, setVimMode] = useState<string>('NORMAL')
+  const [recordingReg, setRecordingReg] = useState<string | null>(null)
 
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -118,6 +119,12 @@ export function VimEditor({
     ensureVimCustomExtensions()
     const el = containerRef.current
     if (!el) return
+
+    const initialMacroState = Vim.getVimGlobalState_()?.macroModeState
+    if (initialMacroState?.isRecording) {
+      initialMacroState.exitMacroRecordMode()
+    }
+    setRecordingReg(null)
 
     const updateListener = EditorView.updateListener.of((update) => {
       if (update.docChanged) {
@@ -182,6 +189,10 @@ export function VimEditor({
           ? 'VISUAL BLOCK'
           : (vimState?.mode ?? 'normal').toUpperCase()
         setVimMode(mode)
+        const macroState = Vim.getVimGlobalState_()?.macroModeState
+        setRecordingReg(
+          macroState?.isRecording ? macroState.latestRegister || '?' : null,
+        )
       })
     }
     el.addEventListener('keydown', handleDomKeyDown, true)
@@ -277,6 +288,11 @@ export function VimEditor({
           >
             {vimMode}
           </span>
+          {recordingReg && (
+            <span className="rounded border border-rose-500/40 bg-rose-500/20 px-2 py-0.5 font-mono font-semibold text-rose-300">
+              RECORDING @{recordingReg}
+            </span>
+          )}
           <span className="text-zinc-400">
             Click editor &amp; type Vim motions
           </span>
