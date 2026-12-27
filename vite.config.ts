@@ -4,4 +4,30 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'lezer-vendor',
+              test: /node_modules\/@lezer\//,
+            },
+            {
+              name: 'codemirror-lang',
+              test: /node_modules\/@codemirror\/lang-/,
+            },
+            {
+              name: 'codemirror-core',
+              test: /node_modules\/(@codemirror\/|@replit\/codemirror-vim)/,
+            },
+            {
+              name: 'react-vendor',
+              test: /node_modules\/(react|react-dom|lucide-react)/,
+            },
+          ],
+        },
+      },
+    },
+  },
 })
