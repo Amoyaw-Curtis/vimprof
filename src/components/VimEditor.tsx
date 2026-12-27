@@ -67,7 +67,7 @@ function ensureVimCustomExtensions() {
   registerTagMotion('innerTagMotion', true, 'it')
   registerTagMotion('aroundTagMotion', false, 'at')
 
-  Vim.defineEx('copy', 't', (cm, params) => {
+  const copyHandler: Parameters<typeof Vim.defineEx>[2] = (cm, params) => {
     const curLine = cm.getCursor().line
     const lastLine = cm.lastLine()
     const start = Math.max(0, Math.min(lastLine, params.line ?? curLine))
@@ -80,7 +80,10 @@ function ensureVimCustomExtensions() {
     lines.splice(dest + 1, 0, ...copied)
     cm.setValue(lines.join('\n'))
     cm.setCursor({ line: dest + copied.length, ch: 0 })
-  })
+  }
+
+  Vim.defineEx('copy', 'co', copyHandler)
+  Vim.defineEx('t', 't', copyHandler)
 
   Vim.defineEx('move', 'm', (cm, params) => {
     const curLine = cm.getCursor().line
