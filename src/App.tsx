@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Compass, Search, Terminal } from 'lucide-react'
+import { BookOpen, Columns2, Compass, Search, Terminal, Timer } from 'lucide-react'
 import { VIM_LABS } from './data/labs'
 import { VIM_TIPS } from './data/tips'
 import { useProgress } from './hooks/useProgress'
@@ -7,8 +7,10 @@ import { CommandPalette } from './components/CommandPalette'
 import { LearningPathView } from './components/LearningPathView'
 import { LabView } from './components/LabView'
 import { CheatSheetView } from './components/CheatSheetView'
+import { MultiFileSandbox } from './components/MultiFileSandbox'
+import { SpeedRunView } from './components/SpeedRunView'
 
-type ActiveTab = 'path' | 'labs' | 'cheatsheet'
+type ActiveTab = 'path' | 'labs' | 'speedrun' | 'sandbox' | 'cheatsheet'
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('path')
@@ -79,6 +81,28 @@ export function App() {
                 Interactive Labs
               </button>
               <button
+                onClick={() => setActiveTab('speedrun')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'speedrun'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" />
+                Speed Run
+              </button>
+              <button
+                onClick={() => setActiveTab('sandbox')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'sandbox'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                Sandbox
+              </button>
+              <button
                 onClick={() => setActiveTab('cheatsheet')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'cheatsheet'
@@ -132,6 +156,10 @@ export function App() {
             }
           />
         )}
+
+        {activeTab === 'speedrun' && <SpeedRunView labs={VIM_LABS} />}
+
+        {activeTab === 'sandbox' && <MultiFileSandbox />}
 
         {activeTab === 'cheatsheet' && (
           <CheatSheetView
