@@ -98,7 +98,7 @@ export function LearningPathView({
               onClick={() => setStackFilter(filter.id)}
               className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
                 stackFilter === filter.id
-                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                  ? 'bg-emerald-400 font-semibold text-zinc-950'
                   : 'bg-zinc-800/70 text-zinc-400 hover:text-zinc-200'
               }`}
             >
