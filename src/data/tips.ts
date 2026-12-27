@@ -310,4 +310,166 @@ export const VIM_TIPS: VimTip[] = [
     explanation:
       'Deleting text overwrites the unnamed register, but register 0 always holds your last yank. Use "0p to paste what you yanked.',
   },
+
+  // === PRACTICAL VIM EXPANSION ===
+  {
+    id: 'tip-dot-formula-practical',
+    title: 'The Dot Formula (One Motion, One Action)',
+    keys: 'n .  /  j .',
+    intentKeywords: ['dot', 'repeat', 'formula', 'practical vim', 'refactor'],
+    context: 'general',
+    tier: 1,
+    explanation:
+      'Structure edits so a single motion (like n or j) moves to the next target and a single . repeats the entire change.',
+  },
+  {
+    id: 'tip-replace-char-mode',
+    title: 'Overwrite Single Char or Enter Replace Mode',
+    keys: 'r<char> / R',
+    intentKeywords: ['replace', 'overwrite', 'typo', 'single', 'character'],
+    context: 'general',
+    tier: 1,
+    explanation:
+      'r{char} replaces the character under the cursor without leaving Normal mode. R enters Replace mode to overwrite text continuously.',
+  },
+  {
+    id: 'tip-insert-delete-word-line',
+    title: 'Delete Word or Line Without Leaving Insert Mode',
+    keys: '<C-w> / <C-u>',
+    intentKeywords: ['insert', 'delete', 'word', 'backspace', 'undo', 'typo'],
+    context: 'general',
+    tier: 1,
+    explanation:
+      'In Insert mode, Ctrl+w deletes the previous word and Ctrl+u deletes back to the start of the line.',
+  },
+  {
+    id: 'tip-insert-paste-register',
+    title: 'Paste from a Register Inside Insert Mode',
+    keys: '<C-r>0 / <C-r>"',
+    intentKeywords: ['insert', 'paste', 'register', 'yank', 'clipboard'],
+    context: 'general',
+    tier: 2,
+    explanation:
+      'While in Insert mode, press Ctrl+r followed by a register name (like 0 or ") to insert its contents directly.',
+  },
+  {
+    id: 'tip-transpose-ddp',
+    title: 'Swap Two Adjacent Lines',
+    keys: 'ddp',
+    intentKeywords: ['swap', 'transpose', 'lines', 'reorder', 'move'],
+    context: 'general',
+    tier: 2,
+    explanation:
+      'dd deletes the current line and p pastes it below the next line, effectively swapping two adjacent lines.',
+  },
+  {
+    id: 'tip-join-lines',
+    title: 'Join Line Below onto Current Line',
+    keys: 'J / gJ',
+    intentKeywords: ['join', 'merge', 'lines', 'combine'],
+    context: 'general',
+    tier: 2,
+    explanation:
+      'J joins the next line onto the current line with a single space; gJ joins without inserting a space.',
+  },
+  {
+    id: 'tip-change-to-eol',
+    title: 'Change or Delete to End of Line',
+    keys: 'C / D',
+    intentKeywords: ['change', 'delete', 'end', 'line', 'truncate'],
+    context: 'general',
+    tier: 2,
+    explanation:
+      'C is shorthand for c$ (change to end of line) and D is shorthand for d$ (delete to end of line).',
+  },
+  {
+    id: 'tip-display-lines',
+    title: 'Move by Wrapped Display Lines',
+    keys: 'gj / gk',
+    intentKeywords: ['wrap', 'display', 'prose', 'markdown', 'line', 'move'],
+    context: 'prose',
+    tier: 2,
+    explanation:
+      'In long wrapped paragraphs, j/k jump by real newline. Prefix with g (gj, gk) to move visually one wrapped line at a time.',
+  },
+  {
+    id: 'tip-matching-brackets',
+    title: 'Jump Between Matching Brackets & Braces',
+    keys: '%',
+    intentKeywords: ['bracket', 'brace', 'paren', 'match', 'jump', 'block'],
+    context: 'go',
+    tier: 3,
+    explanation:
+      'Press % on (, ), [, ], {, or } to jump to its matching pair. Combine with operators like d% to delete an entire block.',
+  },
+  {
+    id: 'tip-visual-block-ragged',
+    title: 'Append to Ragged Lines in Visual Block',
+    keys: '<C-v> ... $ A',
+    intentKeywords: ['visual', 'block', 'ragged', 'append', 'semicolon', 'comma'],
+    context: 'react',
+    tier: 3,
+    explanation:
+      'Select lines with Ctrl+v, press $ to extend to each line’s ragged end, then A to append text to all lines at once.',
+  },
+  {
+    id: 'tip-change-list',
+    title: 'Jump Through Your Recent Edit Locations',
+    keys: 'g; / g,',
+    intentKeywords: ['change', 'list', 'edit', 'back', 'history', 'jump'],
+    context: 'general',
+    tier: 3,
+    explanation:
+      'g; jumps backward through the change list (places you edited); g, jumps forward.',
+  },
+  {
+    id: 'tip-visual-reselect',
+    title: 'Reselect Last Visual Selection',
+    keys: 'gv',
+    intentKeywords: ['visual', 'reselect', 'repeat', 'selection', 'indent'],
+    context: 'general',
+    tier: 3,
+    explanation:
+      'gv restores the exact previous Visual selection—handy after indenting with > or <.',
+  },
+  {
+    id: 'tip-black-hole-register',
+    title: 'Delete Without Overwriting Your Yank',
+    keys: '"_d / "_c',
+    intentKeywords: ['black hole', 'register', 'delete', 'preserve', 'yank'],
+    context: 'general',
+    tier: 4,
+    explanation:
+      'The "_ black-hole register discards deleted text so your unnamed register stays intact for pasting.',
+  },
+  {
+    id: 'tip-substitute-confirm',
+    title: 'Interactive Find & Replace with Confirmation',
+    keys: ':%s/old/new/gc',
+    intentKeywords: ['substitute', 'confirm', 'replace', 'interactive', 'regex'],
+    context: 'general',
+    tier: 4,
+    explanation:
+      'Adding the c flag prompts y/n/a/q for each match so you can safely eyeball every replacement.',
+  },
+  {
+    id: 'tip-global-inverse',
+    title: 'Delete Lines NOT Matching a Pattern',
+    keys: ':v/pattern/d',
+    intentKeywords: ['global', 'inverse', 'filter', 'keep', 'delete', 'logs'],
+    context: 'prose',
+    tier: 4,
+    explanation:
+      ':v/pattern/d (inverse of :g) deletes every line that does NOT match pattern—great for filtering logs.',
+  },
+  {
+    id: 'tip-ex-copy-move',
+    title: 'Duplicate or Move Lines by Line Number',
+    keys: ':t. / :m$',
+    intentKeywords: ['copy', 'move', 'duplicate', 'line', 'ex', 'command'],
+    context: 'general',
+    tier: 4,
+    explanation:
+      ':t. duplicates the current line below itself; :m$ moves the current line to the end of the file.',
+  },
 ]
