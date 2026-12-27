@@ -194,7 +194,7 @@ export function SpeedRunView({ labs }: SpeedRunViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+            <span className="rounded bg-emerald-400 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-950">
               Lab {index + 1} / {gauntlet.length}
             </span>
             <span
