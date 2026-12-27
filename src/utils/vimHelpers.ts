@@ -3,14 +3,14 @@ import { StackContext, VimLab, VimTip } from '../types/vim'
 /**
  * Normalizes code strings for reliable lab completion comparison:
  * - Converts CRLF to LF
- * - Trims trailing whitespace on each line
+ * - Trims leading and trailing whitespace on each line (so spaces vs tabs auto-indent never blocks completion)
  * - Trims leading/trailing blank lines
  */
 export function normalizeCode(code: string): string {
   return code
     .replace(/\r\n/g, '\n')
     .split('\n')
-    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .map((line) => line.trim())
     .join('\n')
     .trim()
 }

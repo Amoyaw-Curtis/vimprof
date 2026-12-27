@@ -1,7 +1,9 @@
-import { CheckCircle2, Play } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, CheckCircle2, Play } from 'lucide-react'
 import {
   CONTEXT_META,
   SkillTier,
+  StackContext,
   TIER_META,
   UserProgress,
   VimLab,
@@ -14,15 +16,31 @@ interface LearningPathViewProps {
 }
 
 const TIERS: SkillTier[] = [1, 2, 3, 4]
+const STACK_FILTERS: Array<{ id: StackContext | 'all'; label: string }> = [
+  { id: 'all', label: 'All Stacks' },
+  { id: 'react', label: 'React / TSX' },
+  { id: 'vue', label: 'Vue SFC' },
+  { id: 'go', label: 'Golang' },
+  { id: 'general', label: 'General Code' },
+  { id: 'prose', label: 'Prose / Docs' },
+]
 
 export function LearningPathView({
   labs,
   progress,
   onSelectLab,
 }: LearningPathViewProps) {
+  const [stackFilter, setStackFilter] = useState<StackContext | 'all'>('all')
   const completedCount = Object.keys(progress.completedLabs).length
   const totalCount = labs.length
   const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+  const nextUncompleted =
+    labs.find((l) => !progress.completedLabs[l.id]) ?? labs[0]
+
+  const visibleLabs =
+    stackFilter === 'all'
+      ? labs
+      : labs.filter((l) => l.context === stackFilter)
 
   return (
     <div className="space-y-8">
@@ -30,17 +48,28 @@ export function LearningPathView({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-zinc-100">
-              Basics → Pro Progression
+              Codebase-First Vim Progression
             </h2>
             <p className="text-sm text-zinc-400">
-              Build muscle memory in real React, Vue, Go, and Prose snippets.
+              Build muscle memory step-by-step in real React, Vue, and Go codebases.
             </p>
           </div>
-          <div className="text-right">
-            <div className="font-mono text-xl font-bold text-emerald-400">
-              {completedCount} / {totalCount}
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="font-mono text-xl font-bold text-emerald-400">
+                {completedCount} / {totalCount}
+              </div>
+              <div className="text-xs text-zinc-500">{pct}% mastered</div>
             </div>
-            <div className="text-xs text-zinc-500">{pct}% mastered</div>
+            {nextUncompleted && (
+              <button
+                onClick={() => onSelectLab(nextUncompleted.id)}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+              >
+                Continue Next Lab
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-800">
@@ -49,21 +78,45 @@ export function LearningPathView({
             style={{ width: `${pct}%` }}
           />
         </div>
+
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {STACK_FILTERS.map((filter) => (
+            <button
+              key={filter.id}
+              onClick={() => setStackFilter(filter.id)}
+              className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                stackFilter === filter.id
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                  : 'bg-zinc-800/70 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-6">
         {TIERS.map((tier) => {
-          const tierLabs = labs.filter((l) => l.tier === tier)
+          const tierLabs = visibleLabs.filter((l) => l.tier === tier)
           if (tierLabs.length === 0) return null
+          const tierDone = tierLabs.filter(
+            (l) => progress.completedLabs[l.id],
+          ).length
           return (
             <section key={tier} className="space-y-3">
-              <div>
-                <h3 className="text-base font-semibold text-zinc-100">
-                  {TIER_META[tier].label}
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  {TIER_META[tier].subtitle}
-                </p>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-semibold text-zinc-100">
+                    {TIER_META[tier].label}
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    {TIER_META[tier].subtitle}
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-zinc-400">
+                  {tierDone} / {tierLabs.length} completed
+                </span>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 {tierLabs.map((lab) => {

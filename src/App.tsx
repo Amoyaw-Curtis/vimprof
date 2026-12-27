@@ -105,7 +105,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-7xl px-4 py-6">
         {activeTab === 'path' && (
           <LearningPathView
             labs={VIM_LABS}
@@ -117,10 +117,13 @@ export function App() {
         {activeTab === 'labs' && (
           <LabView
             lab={activeLab}
+            labs={VIM_LABS}
             labIndex={activeLabIndex + 1}
             totalLabs={VIM_LABS.length}
+            completedLabs={progress.completedLabs}
             bestKeystrokes={progress.completedLabs[activeLab.id]?.bestKeystrokes}
             onComplete={markLabComplete}
+            onSelectLab={handleSelectLab}
             onPrevLab={
               prevLab ? () => setActiveLabId(prevLab.id) : undefined
             }

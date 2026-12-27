@@ -22,6 +22,15 @@ describe('normalizeCode & isLabComplete', () => {
     expect(isLabComplete('const x = 1  \r\n', 'const x = 1\n')).toBe(true)
     expect(isLabComplete('const x = 2', 'const x = 1')).toBe(false)
   })
+
+  it('matches target code when indentation differs between tabs and spaces', () => {
+    expect(
+      isLabComplete(
+        'func greet() string {\n  // done\n  return "hello"\n}',
+        'func greet() string {\n\t// done\n\treturn "hello"\n}',
+      ),
+    ).toBe(true)
+  })
 })
 
 describe('searchTipsAndLabs', () => {

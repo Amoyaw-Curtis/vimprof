@@ -3,31 +3,57 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Eye,
   Lightbulb,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   Sparkles,
+  X,
 } from 'lucide-react'
-import { CONTEXT_META, TIER_META, VimLab } from '../types/vim'
+import {
+  CONTEXT_META,
+  LabCompletion,
+  SkillTier,
+  StackContext,
+  TIER_META,
+  VimLab,
+} from '../types/vim'
 import { countVimKeystrokes, isLabComplete } from '../utils/vimHelpers'
 import { VimEditor } from './VimEditor'
 
 interface LabViewProps {
   lab: VimLab
+  labs: VimLab[]
   labIndex: number
   totalLabs: number
+  completedLabs: Record<string, LabCompletion>
   bestKeystrokes?: number
   onComplete: (labId: string, keystrokes: number) => void
+  onSelectLab: (labId: string) => void
   onPrevLab?: () => void
   onNextLab?: () => void
 }
 
+const TIERS: SkillTier[] = [1, 2, 3, 4]
+const SIDEBAR_FILTERS: Array<{ id: StackContext | 'all'; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'react', label: 'React' },
+  { id: 'vue', label: 'Vue' },
+  { id: 'go', label: 'Go' },
+]
+
 export function LabView({
   lab,
+  labs,
   labIndex,
   totalLabs,
+  completedLabs,
   bestKeystrokes,
   onComplete,
+  onSelectLab,
   onPrevLab,
   onNextLab,
 }: LabViewProps) {
@@ -40,6 +66,15 @@ export function LabView({
   const [hintIndex, setHintIndex] = useState(0)
   const [showOptimal, setShowOptimal] = useState(false)
   const [completed, setCompleted] = useState(false)
+  const [showToast, setShowToast] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [stackFilter, setStackFilter] = useState<StackContext | 'all'>('all')
+  const [expandedTiers, setExpandedTiers] = useState<Record<SkillTier, boolean>>({
+    1: true,
+    2: true,
+    3: true,
+    4: true,
+  })
 
   useEffect(() => {
     keystrokesRef.current = 0
@@ -49,12 +84,14 @@ export function LabView({
     setHintIndex(0)
     setShowOptimal(false)
     setCompleted(false)
+    setShowToast(false)
     setResetCounter((c) => c + 1)
   }, [lab])
 
   const handleCodeChange = (nextCode: string) => {
     if (!completed && isLabComplete(nextCode, lab.targetCode)) {
       setCompleted(true)
+      setShowToast(true)
       onComplete(lab.id, keystrokesRef.current)
     }
   }
@@ -72,32 +109,187 @@ export function LabView({
     setAllKeys([])
     setRecentKeys([])
     setCompleted(false)
+    setShowToast(false)
     setResetCounter((c) => c + 1)
   }
 
+  const toggleTier = (tier: SkillTier) => {
+    setExpandedTiers((prev) => ({ ...prev, [tier]: !prev[tier] }))
+  }
+
+  const filteredLabs =
+    stackFilter === 'all'
+      ? labs
+      : labs.filter((item) => item.context === stackFilter)
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <button
-          onClick={onPrevLab}
-          disabled={!onPrevLab}
-          className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Previous Lab
-        </button>
-        <span className="font-mono text-xs text-zinc-500">
-          Lab {labIndex} of {totalLabs}
-        </span>
-        <button
-          onClick={onNextLab}
-          disabled={!onNextLab}
-          className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Next Lab
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </div>
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      {showToast && (
+        <div className="fixed right-5 bottom-5 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-500/50 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-md">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+          <div className="space-y-1.5">
+            <div className="text-sm font-semibold text-emerald-200">
+              Lab Complete! ({keystrokes} keys · Par {lab.par})
+            </div>
+            <p className="text-xs text-zinc-300">
+              {keystrokes <= lab.par
+                ? 'Pro efficiency! You matched or beat par.'
+                : 'Completed! Compare your run with the optimal steps.'}
+            </p>
+            {onNextLab && (
+              <button
+                onClick={onNextLab}
+                className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              >
+                Next Lab
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+          <button
+            onClick={() => setShowToast(false)}
+            className="text-zinc-500 hover:text-zinc-300"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {sidebarOpen && (
+        <aside className="w-full shrink-0 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:w-72 lg:overflow-y-auto">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              Curriculum
+            </span>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              title="Collapse sidebar"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="mb-3 flex flex-wrap gap-1">
+            {SIDEBAR_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setStackFilter(f.id)}
+                className={`rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                  stackFilter === f.id
+                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                    : 'bg-zinc-800/70 text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            {TIERS.map((tier) => {
+              const tierLabs = filteredLabs.filter((l) => l.tier === tier)
+              if (tierLabs.length === 0) return null
+              const doneInTier = tierLabs.filter(
+                (l) => completedLabs[l.id],
+              ).length
+              const isOpen = expandedTiers[tier]
+
+              return (
+                <div
+                  key={tier}
+                  className="rounded-lg border border-zinc-800/80 bg-zinc-950/40"
+                >
+                  <button
+                    onClick={() => toggleTier(tier)}
+                    className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-800/40"
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      {isOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                      )}
+                      <span className="truncate">Module {tier}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                      {doneInTier}/{tierLabs.length}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="space-y-0.5 border-t border-zinc-800/60 p-1">
+                      {tierLabs.map((item) => {
+                        const isActive = item.id === lab.id
+                        const isDone = Boolean(completedLabs[item.id])
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => onSelectLab(item.id)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
+                              isActive
+                                ? 'bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/30'
+                                : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              {isDone ? (
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                              ) : (
+                                <span className="h-2 w-2 shrink-0 rounded-full bg-zinc-700" />
+                              )}
+                              <span className="truncate">{item.title}</span>
+                            </span>
+                            <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                              {item.context}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </aside>
+      )}
+
+      <div className="min-w-0 flex-1 space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {!sidebarOpen && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800"
+                title="Open curriculum sidebar"
+              >
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+                Curriculum
+              </button>
+            )}
+            <button
+              onClick={onPrevLab}
+              disabled={!onPrevLab}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Previous Lab
+            </button>
+          </div>
+          <span className="font-mono text-xs text-zinc-500">
+            Lab {labIndex} of {totalLabs}
+          </span>
+          <button
+            onClick={onNextLab}
+            disabled={!onNextLab}
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next Lab
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div className="space-y-2">
@@ -346,6 +538,7 @@ export function LabView({
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   )

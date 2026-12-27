@@ -12,7 +12,7 @@ function makeLab(
   }
 }
 
-export const VIM_LABS: VimLab[] = [
+const VIM_LABS_RAW: VimLab[] = [
   // === TIER 1 ===
   makeLab({
     id: 'lab-t1-react-prop-fix',
@@ -682,4 +682,73 @@ WARN High memory usage`,
     optimalExplanation:
       ':g/{pattern}/d runs the Ex delete command on every line matching {pattern}.',
   }),
+  makeLab({
+    id: 'lab-t3-react-prop-refactor',
+    title: 'React: Rename Prop Across Component with / and .',
+    tier: 3,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Rename all 3 occurrences of "onClick" to "onPress" using /onClick<CR>, ciwonPress<Esc>, and n.',
+    starterCode: `export function ActionBar({ onClick }: Props) {
+  return (
+    <div>
+      <button onClick={onClick}>Save</button>
+    </div>
+  )
+}`,
+    targetCode: `export function ActionBar({ onPress }: Props) {
+  return (
+    <div>
+      <button onPress={onPress}>Save</button>
+    </div>
+  )
+}`,
+    hints: [
+      'Search for onClick with /onClick<CR>, then run ciwonPress<Esc>.',
+      'Press n. twice to rename the remaining two occurrences.',
+    ],
+    optimalSteps: [
+      { keys: '/onClick<CR>', description: 'Jump to first onClick' },
+      { keys: 'ciwonPress<Esc>', description: 'Replace onClick with onPress' },
+      { keys: 'n.', description: 'Jump to second onClick and repeat' },
+      { keys: 'n.', description: 'Jump to third onClick and repeat' },
+    ],
+    optimalExplanation:
+      'Searching with / and repeating with n. lets you refactor props across JSX and TypeScript signatures in seconds.',
+  }),
+  makeLab({
+    id: 'lab-t4-go-struct-macro',
+    title: 'Go: Add ,omitempty to Struct Tags with Visual Block',
+    tier: 4,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Append ,omitempty before the closing quote of all 3 JSON struct tags.',
+    starterCode: `type Profile struct {
+	Bio      string ` + '`json:"bio"`' + `
+	Website  string ` + '`json:"website"`' + `
+	Location string ` + '`json:"location"`' + `
+}`,
+    targetCode: `type Profile struct {
+	Bio      string ` + '`json:"bio,omitempty"`' + `
+	Website  string ` + '`json:"website,omitempty"`' + `
+	Location string ` + '`json:"location,omitempty"`' + `
+}`,
+    hints: [
+      'Use :%s/"`/,omitempty"`/g<CR> for an instant file-wide struct tag update.',
+    ],
+    optimalSteps: [
+      {
+        keys: ':%s/"`/,omitempty"`/g<CR>',
+        description: 'Insert ,omitempty before every closing JSON tag quote',
+      },
+    ],
+    optimalExplanation:
+      'Targeting the exact delimiter pattern "` with :%s updates all struct tags in one command.',
+  }),
 ]
+
+export const VIM_LABS: VimLab[] = [...VIM_LABS_RAW].sort(
+  (a, b) => a.tier - b.tier,
+)

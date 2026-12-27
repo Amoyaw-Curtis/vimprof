@@ -50,23 +50,23 @@ export const TIER_META: Record<
   { label: string; subtitle: string; color: string }
 > = {
   1: {
-    label: 'Tier 1 · Survival',
-    subtitle: 'Modes, basic motions, word jumps, and undo/redo',
+    label: 'Module 1 · Core Motions & The Dot Formula',
+    subtitle: 'Navigate lines, fix typos, join/open lines, and repeat edits with .',
     color: 'emerald',
   },
   2: {
-    label: 'Tier 2 · Vim Grammar',
-    subtitle: 'Verb + Motion / Text Object (d, c, y × iw, i", it, i()',
+    label: 'Module 2 · Codebase Grammar & Text Objects',
+    subtitle: 'Edit JSX tags, Vue directives, Go structs, and brackets with ci/di/da',
     color: 'sky',
   },
   3: {
-    label: 'Tier 3 · Speed & Precision',
-    subtitle: 'Search, marks, jump list, and Visual Block mode',
+    label: 'Module 3 · Multi-Line Refactoring & Search',
+    subtitle: 'Visual Block column edits, block replacement, and search + dot refactors',
     color: 'amber',
   },
   4: {
-    label: 'Tier 4 · Pro Power',
-    subtitle: 'Macros, registers, :s substitutions, and refactors',
+    label: 'Module 4 · Batch Automation & Macros',
+    subtitle: 'Record macros, file-wide :%s substitutions, and :g line operations',
     color: 'purple',
   },
 }
