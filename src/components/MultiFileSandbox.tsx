@@ -73,32 +73,42 @@ export function MultiFileSandbox() {
     let awaitingCtrlW = false
     const onKeyDown = (e: KeyboardEvent) => {
       if (awaitingCtrlW) {
+        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+          return
+        }
         awaitingCtrlW = false
         const k = e.key.toLowerCase()
         if (k === 'v') {
           e.preventDefault()
+          e.stopPropagation()
           setSplitOpen(true)
         } else if (k === 'o') {
           e.preventDefault()
+          e.stopPropagation()
           setSplitOpen(false)
         } else if (k === 'w') {
           e.preventDefault()
+          e.stopPropagation()
           setActivePane((p) => (p === 'left' ? 'right' : 'left'))
         } else if (k === 'h') {
           e.preventDefault()
+          e.stopPropagation()
           setActivePane('left')
         } else if (k === 'l') {
           e.preventDefault()
+          e.stopPropagation()
           setActivePane('right')
         }
         return
       }
       if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'w') {
+        e.preventDefault()
+        e.stopPropagation()
         awaitingCtrlW = true
       }
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [])
 
   const leftBuffer =
