@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Columns2, FileCode2, Plus, Search, Square } from 'lucide-react'
 import { VimLab } from '../types/vim'
 import { VimEditor } from './VimEditor'
@@ -68,6 +68,13 @@ export function MultiFileSandbox() {
   const [customName, setCustomName] = useState('Snippet.tsx')
   const [customLang, setCustomLang] = useState<VimLab['language']>('jsx')
   const [customCode, setCustomCode] = useState('')
+  const leftPaneRef = useRef<HTMLDivElement | null>(null)
+  const rightPaneRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const targetRef = activePane === 'left' ? leftPaneRef : rightPaneRef
+    targetRef.current?.querySelector<HTMLElement>('.cm-content')?.focus()
+  }, [activePane, splitOpen])
 
   useEffect(() => {
     let awaitingCtrlW = false
@@ -272,6 +279,7 @@ export function MultiFileSandbox() {
 
       <div className={`grid gap-4 ${splitOpen ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
         <div
+          ref={leftPaneRef}
           onClick={() => setActivePane('left')}
           className={`min-w-0 space-y-2 rounded-xl p-1 transition ${
             activePane === 'left' ? 'ring-1 ring-emerald-500/40' : ''
@@ -294,6 +302,7 @@ export function MultiFileSandbox() {
 
         {splitOpen && (
           <div
+            ref={rightPaneRef}
             onClick={() => setActivePane('right')}
             className={`min-w-0 space-y-2 rounded-xl p-1 transition ${
               activePane === 'right' ? 'ring-1 ring-emerald-500/40' : ''
