@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CheckCircle2, Play } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Play, Shuffle } from 'lucide-react'
 import {
   CONTEXT_META,
   SkillTier,
@@ -70,6 +70,18 @@ export function LearningPathView({
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}
+            <button
+              onClick={() => {
+                const pool = labs.filter((l) => !progress.completedLabs[l.id])
+                const source = pool.length > 0 ? pool : labs
+                const pick = source[Math.floor(Math.random() * source.length)]
+                if (pick) onSelectLab(pick.id)
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              Random Drill
+            </button>
           </div>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-800">

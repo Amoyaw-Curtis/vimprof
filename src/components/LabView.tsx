@@ -122,14 +122,32 @@ export function LabView({
       ? labs
       : labs.filter((item) => item.context === stackFilter)
 
+  const grade =
+    keystrokes <= lab.par
+      ? 'S'
+      : keystrokes <= Math.ceil(lab.par * 1.4)
+        ? 'A'
+        : 'B'
+  const gradeClass =
+    grade === 'S'
+      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+      : grade === 'A'
+        ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       {showToast && (
         <div className="fixed right-5 bottom-5 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-500/50 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-md">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
           <div className="space-y-1.5">
-            <div className="text-sm font-semibold text-emerald-200">
-              Lab Complete! ({keystrokes} keys · Par {lab.par})
+            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-200">
+              <span>Lab Complete! ({keystrokes} keys · Par {lab.par})</span>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${gradeClass}`}
+              >
+                Grade {grade}
+              </span>
             </div>
             <p className="text-xs text-zinc-300">
               {keystrokes <= lab.par
@@ -339,8 +357,13 @@ export function LabView({
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-6 w-6 text-emerald-400" />
             <div>
-              <div className="font-semibold text-emerald-200">
-                Lab Complete! ({keystrokes} keystrokes · Par {lab.par})
+              <div className="flex items-center gap-2 font-semibold text-emerald-200">
+                <span>Lab Complete! ({keystrokes} keystrokes · Par {lab.par})</span>
+                <span
+                  className={`rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${gradeClass}`}
+                >
+                  Grade {grade}
+                </span>
               </div>
               <div className="text-xs text-emerald-300/80">
                 {keystrokes <= lab.par

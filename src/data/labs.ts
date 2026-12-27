@@ -747,6 +747,517 @@ WARN High memory usage`,
     optimalExplanation:
       'Targeting the exact delimiter pattern "` with :%s updates all struct tags in one command.',
   }),
+
+  // === PRACTICAL VIM PHASE 2: MODULE 1 (+4) ===
+  makeLab({
+    id: 'lab-m1-word-vs-word',
+    title: 'WORD vs word: Replace Hyphenated Tailwind Class (ciW)',
+    tier: 1,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Replace the entire hyphenated class "bg-zinc-900/50" with "bg-emerald-500/20" using ciW.',
+    starterCode: `<div className="p-4 bg-zinc-900/50 rounded-xl">`,
+    targetCode: `<div className="p-4 bg-emerald-500/20 rounded-xl">`,
+    hints: [
+      'Jump to "bg-" with fb (or W twice), then use ciW (capital W) to replace the entire whitespace-delimited WORD.',
+    ],
+    optimalSteps: [
+      { keys: 'fb', description: 'Jump to bg-zinc-900/50' },
+      {
+        keys: 'ciWbg-emerald-500/20<Esc>',
+        description: 'Change inner WORD (ignoring hyphens and slashes)',
+      },
+    ],
+    optimalExplanation:
+      'ciw stops at hyphens and slashes; ciW (uppercase WORD) treats the entire Tailwind class as one unit.',
+  }),
+  makeLab({
+    id: 'lab-m1-reverse-find',
+    title: 'Reverse Find: Jump Backward with F',
+    tier: 1,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Jump to the end of the line and use F, to jump backward and change "int" to "string".',
+    starterCode: `func createUser(id int, name string, age int) error`,
+    targetCode: `func createUser(id int, name string, age string) error`,
+    hints: [
+      'Press $ to jump to the end, then Fi (capital F) to jump backward to the last "i" in age int, and ciwstring<Esc>.',
+    ],
+    optimalSteps: [
+      { keys: '$', description: 'Jump to end of line' },
+      { keys: 'Fi', description: 'Find backward to "int"' },
+      { keys: 'ciwstring<Esc>', description: 'Replace int with string' },
+    ],
+    optimalExplanation:
+      'F{char} searches backward on the current line—often much faster than pressing w 8 times from the start.',
+  }),
+  makeLab({
+    id: 'lab-m1-substitute-line',
+    title: 'Replace Entire Line Preserving Indent (S)',
+    tier: 1,
+    context: 'vue',
+    language: 'vue',
+    objective:
+      'Replace the entire <h1> line with "<h2>Welcome Back</h2>" using S.',
+    starterCode: `<template>
+  <h1>Old Deprecated Heading</h1>
+</template>`,
+    targetCode: `<template>
+  <h2>Welcome Back</h2>
+</template>`,
+    hints: [
+      'Move down with j, then press S (capital S) to clear the line while keeping indentation.',
+    ],
+    optimalSteps: [
+      { keys: 'j', description: 'Move down to <h1>' },
+      {
+        keys: 'S<h2>Welcome Back</h2><Esc>',
+        description: 'Substitute entire line while preserving indent',
+      },
+    ],
+    optimalExplanation:
+      'S (or cc) clears the whole line and drops you into Insert mode at the existing indentation level.',
+  }),
+  makeLab({
+    id: 'lab-m1-replace-mode',
+    title: 'Overwrite Version in Place with Replace Mode (R)',
+    tier: 1,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Overwrite "1.0.0" with "2.4.1" in place using Replace mode (R).',
+    starterCode: `const Version = "1.0.0"`,
+    targetCode: `const Version = "2.4.1"`,
+    hints: [
+      'Jump to 1 with f1, press R (capital R), type 2.4.1, then press <Esc>.',
+    ],
+    optimalSteps: [
+      { keys: 'f1', description: 'Jump to 1' },
+      { keys: 'R2.4.1<Esc>', description: 'Overwrite characters in Replace mode' },
+    ],
+    optimalExplanation:
+      'Replace mode (R) overwrites existing characters one-for-one without shifting the rest of the line.',
+  }),
+
+  // === PRACTICAL VIM PHASE 2: MODULE 2 (+5) ===
+  makeLab({
+    id: 'lab-m2-paragraph-delete',
+    title: 'Delete Entire Function Block with dip',
+    tier: 2,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Delete the entire deprecated helper() function (separated by blank lines) using dip.',
+    starterCode: `func main() {
+	run()
+}
+
+func helper() {
+	// deprecated
+}
+
+func run() {}`,
+    targetCode: `func main() {
+	run()
+}
+
+func run() {}`,
+    hints: [
+      'Move down to func helper() with 4j, then press dip (delete inner paragraph).',
+    ],
+    optimalSteps: [
+      { keys: '4j', description: 'Move into helper() block' },
+      { keys: 'dip', description: 'Delete inner paragraph' },
+      { keys: 'dd', description: 'Remove extra blank line' },
+    ],
+    optimalExplanation:
+      'dip/cip/yip treat blank-line-separated blocks of code as paragraphs, letting you move or delete whole functions.',
+  }),
+  makeLab({
+    id: 'lab-m2-paragraph-yank',
+    title: 'Duplicate Code Block with yip and p',
+    tier: 2,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Duplicate the entire Card component block below itself using yip, }, and p.',
+    starterCode: `<Card>
+  <h3>Title</h3>
+</Card>`,
+    targetCode: `<Card>
+  <h3>Title</h3>
+</Card>
+<Card>
+  <h3>Title</h3>
+</Card>`,
+    hints: [
+      'Press yip to yank the whole block, } to jump to the end, and p to paste below.',
+    ],
+    optimalSteps: [
+      { keys: 'yip', description: 'Yank inner paragraph' },
+      { keys: '}', description: 'Jump to end of block' },
+      { keys: 'p', description: 'Paste block below' },
+    ],
+    optimalExplanation:
+      'yip + } + p duplicates a multi-line JSX block without entering Visual mode.',
+  }),
+  makeLab({
+    id: 'lab-m2-around-vs-inner',
+    title: 'Delete Entire Element with dat (Around Tag)',
+    tier: 2,
+    context: 'vue',
+    language: 'vue',
+    objective:
+      'Delete the entire <span class="badge">New</span> element (including its tags) using dat.',
+    starterCode: `<template>
+  <h1>Dashboard<span class="badge">New</span></h1>
+</template>`,
+    targetCode: `<template>
+  <h1>Dashboard</h1>
+</template>`,
+    hints: [
+      'Move to <span with j then f< (or fs), then press dat (delete around tag).',
+    ],
+    optimalSteps: [
+      { keys: 'j', description: 'Move to <h1> line' },
+      { keys: 'fs', description: 'Jump to <span' },
+      { keys: 'dat', description: 'Delete around tag (opening + body + closing)' },
+    ],
+    optimalExplanation:
+      'cit/dit operate inside tags; cat/dat include the opening and closing tags themselves.',
+  }),
+  makeLab({
+    id: 'lab-m2-change-around-quote',
+    title: 'Replace String Prop with JSX Expression (ca")',
+    tier: 2,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Replace "guest" (including the double quotes) with {user.name} using ca".',
+    starterCode: `<Avatar name="guest" />`,
+    targetCode: `<Avatar name={user.name} />`,
+    hints: [
+      'Use ca" (change around double quotes) to remove the quotes too, then type {user.name}.',
+    ],
+    optimalSteps: [
+      {
+        keys: 'ca"{user.name}<Esc>',
+        description: 'Change around quotes to {user.name}',
+      },
+    ],
+    optimalExplanation:
+      'ca" deletes both quotes and their contents, ideal for converting a static string prop into a JSX {expression}.',
+  }),
+  makeLab({
+    id: 'lab-m2-matching-paren-delete',
+    title: 'Delete Balanced Parentheses with d%',
+    tier: 2,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Delete the entire parenthesized "(a + b)" expression using f( and d%.',
+    starterCode: `total := (a + b) + c`,
+    targetCode: `total :=  + c`,
+    hints: [
+      'Jump to ( with f(, then press d% to delete through the matching ).',
+    ],
+    optimalSteps: [
+      { keys: 'f(', description: 'Jump to opening parenthesis' },
+      { keys: 'd%', description: 'Delete through matching closing parenthesis' },
+    ],
+    optimalExplanation:
+      '% jumps to the matching bracket; pairing it with an operator (d%, c%, y%) operates on the entire balanced pair.',
+  }),
+
+  // === PRACTICAL VIM PHASE 2: MODULE 3 (+6) ===
+  makeLab({
+    id: 'lab-m3-visual-block-change',
+    title: 'Visual Block: Change Column of Types (c)',
+    tier: 3,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Change all 3 occurrences of "int32" to "int64" in one shot using Visual Block mode.',
+    starterCode: `type Metrics struct {
+	Hits   int32
+	Misses int32
+	Errors int32
+}`,
+    targetCode: `type Metrics struct {
+	Hits   int64
+	Misses int64
+	Errors int64
+}`,
+    hints: [
+      'Move to "3" on the Hits line, press <C-v>2j, then c64<Esc>.',
+    ],
+    optimalSteps: [
+      { keys: 'j', description: 'Move to Hits line' },
+      { keys: 'f3', description: 'Jump to 3 in int32' },
+      { keys: '<C-v>', description: 'Enter Visual Block mode' },
+      { keys: '2j', description: 'Select down 2 lines' },
+      { keys: 'c64<Esc>', description: 'Change selected column to 64' },
+    ],
+    optimalExplanation:
+      'Visual Block + c lets you replace aligned columns across multiple lines simultaneously.',
+  }),
+  makeLab({
+    id: 'lab-m3-visual-block-replace',
+    title: 'Visual Block: Replace Single Column with r',
+    tier: 3,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Flip all three "0" values to "1" using Visual Block mode + r1.',
+    starterCode: `const flags = [
+  0,
+  0,
+  0,
+]`,
+    targetCode: `const flags = [
+  1,
+  1,
+  1,
+]`,
+    hints: [
+      'Move to the first 0 (j then ^), press <C-v>2j, then press r1.',
+    ],
+    optimalSteps: [
+      { keys: 'j^', description: 'Move to first 0' },
+      { keys: '<C-v>2j', description: 'Block-select all three 0s' },
+      { keys: 'r1', description: 'Replace all selected characters with 1' },
+    ],
+    optimalExplanation:
+      'r{char} in Visual Block mode replaces every character in the block without even entering Insert mode.',
+  }),
+  makeLab({
+    id: 'lab-m3-yank-register-0',
+    title: 'Registers: Preserve Yank with "0P After Delete',
+    tier: 3,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Yank "PrimaryButton", delete "OldButton" with diw, and paste "PrimaryButton" using "0P.',
+    starterCode: `// Use PrimaryButton
+export const Btn = OldButton`,
+    targetCode: `// Use PrimaryButton
+export const Btn = PrimaryButton`,
+    hints: [
+      'Jump to PrimaryButton, yank with yiw. Move to OldButton, delete with diw, then paste with "0P.',
+    ],
+    optimalSteps: [
+      { keys: 'fP', description: 'Jump to PrimaryButton' },
+      { keys: 'yiw', description: 'Yank PrimaryButton into register 0' },
+      { keys: 'jfO', description: 'Move down to OldButton' },
+      { keys: 'diw', description: 'Delete OldButton (overwrites unnamed register, not 0)' },
+      { keys: '"0P', description: 'Paste PrimaryButton from yank register 0' },
+    ],
+    optimalExplanation:
+      'Register 0 always holds your most recent yank, even after subsequent deletes overwrite the unnamed register.',
+  }),
+  makeLab({
+    id: 'lab-m3-black-hole-delete',
+    title: 'Registers: Black-Hole Delete ("_di")',
+    tier: 3,
+    context: 'vue',
+    language: 'vue',
+    objective:
+      'Yank "primary", delete "legacy" into the black-hole register ("_di"), and paste "primary" with P.',
+    starterCode: `<Badge type="primary" />
+<Badge type="legacy" />`,
+    targetCode: `<Badge type="primary" />
+<Badge type="primary" />`,
+    hints: [
+      'Run yi" on line 1, move down with j, run "_di" (black-hole delete), then press P.',
+    ],
+    optimalSteps: [
+      { keys: 'yi"', description: 'Yank primary' },
+      { keys: 'j', description: 'Move to line 2' },
+      { keys: '"_di"', description: 'Delete legacy into black-hole register' },
+      { keys: 'P', description: 'Paste primary from unnamed register' },
+    ],
+    optimalExplanation:
+      'Deleting into "_ (the black-hole register) discards the deleted text so your unnamed register stays intact.',
+  }),
+  makeLab({
+    id: 'lab-m3-visual-replace-register',
+    title: 'Visual Replace: Swap Word with yiw + viwp',
+    tier: 3,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Yank "ctx" on line 1 and replace "nil" on line 2 using viwp.',
+    starterCode: `func handle(ctx context.Context) {
+	doWork(nil)
+}`,
+    targetCode: `func handle(ctx context.Context) {
+	doWork(ctx)
+}`,
+    hints: [
+      'Jump to ctx (fc), run yiw. Move down to nil (jfn), then run viwp.',
+    ],
+    optimalSteps: [
+      { keys: 'fc', description: 'Jump to ctx' },
+      { keys: 'yiw', description: 'Yank ctx' },
+      { keys: 'jfn', description: 'Move down to nil' },
+      { keys: 'viwp', description: 'Visually select nil and paste ctx over it' },
+    ],
+    optimalExplanation:
+      'viwp selects a word and replaces it with your yanked text in one fluid motion.',
+  }),
+  makeLab({
+    id: 'lab-m3-ex-range-delete',
+    title: 'Ex Range: Delete Lines 2–4 with :2,4d',
+    tier: 3,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Delete lines 2 through 4 in a single Ex command using :2,4d.',
+    starterCode: `const a = 1
+// dead code 1
+// dead code 2
+// dead code 3
+const b = 2`,
+    targetCode: `const a = 1
+const b = 2`,
+    hints: ['In Normal mode, type :2,4d and press Enter.'],
+    optimalSteps: [
+      { keys: ':2,4d<CR>', description: 'Delete lines 2 to 4 via Ex range' },
+    ],
+    optimalExplanation:
+      'Ex ranges (:{start},{end}d) let you delete, copy (:t), or move (:m) exact line ranges without moving your cursor.',
+  }),
+
+  // === PRACTICAL VIM PHASE 2: MODULE 4 (+5) ===
+  makeLab({
+    id: 'lab-m4-macro-increment-list',
+    title: 'Macro: Auto-Number a List with yyp + <C-a>',
+    tier: 4,
+    context: 'prose',
+    language: 'markdown',
+    objective:
+      'Duplicate "1. Step" and increment the number to create steps 1, 2, and 3 using a macro.',
+    starterCode: `1. Step`,
+    targetCode: `1. Step
+2. Step
+3. Step`,
+    hints: [
+      'Record qa, then yyp<C-a>, then q. Replay once with @a.',
+    ],
+    optimalSteps: [
+      { keys: 'qa', description: 'Start recording macro a' },
+      { keys: 'yyp', description: 'Duplicate current line below' },
+      { keys: '<C-a>', description: 'Increment the number on the new line' },
+      { keys: 'q', description: 'Stop recording' },
+      { keys: '@a', description: 'Replay macro once to create 3. Step' },
+    ],
+    optimalExplanation:
+      'Combining yyp with <C-a> inside a macro lets you generate numbered lists of any length.',
+  }),
+  makeLab({
+    id: 'lab-m4-substitute-capture-swap',
+    title: 'Regex Submatches: Swap Function Arguments',
+    tier: 4,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Swap the two arguments in all 3 calls from (b, a) to (a, b) using :%s capture groups.',
+    starterCode: `add(b, a)
+sub(b, a)
+mul(b, a)`,
+    targetCode: `add(a, b)
+sub(a, b)
+mul(a, b)`,
+    hints: [
+      'Run :%s/(\\(\\w\\+\\), \\(\\w\\+\\))/(\\2, \\1)/g and press Enter.',
+    ],
+    optimalSteps: [
+      {
+        keys: ':%s/(\\(\\w\\+\\), \\(\\w\\+\\))/(\\2, \\1)/g<CR>',
+        description: 'Capture both arguments and swap them with \\2, \\1',
+      },
+    ],
+    optimalExplanation:
+      'Capture groups \\(...\\) paired with \\1 and \\2 backreferences let you reorder arguments across an entire file.',
+  }),
+  makeLab({
+    id: 'lab-m4-global-inverse-v',
+    title: 'Inverse Global: Keep Only ERROR Lines (:v)',
+    tier: 4,
+    context: 'prose',
+    language: 'markdown',
+    objective:
+      'Delete all lines that do NOT contain "ERROR" using :v/ERROR/d.',
+    starterCode: `INFO Booting service
+ERROR Database timeout
+WARN Retrying connection
+ERROR Auth failed`,
+    targetCode: `ERROR Database timeout
+ERROR Auth failed`,
+    hints: ['In Normal mode, type :v/ERROR/d and press Enter.'],
+    optimalSteps: [
+      {
+        keys: ':v/ERROR/d<CR>',
+        description: 'Delete every line NOT matching ERROR',
+      },
+    ],
+    optimalExplanation:
+      ':v/{pattern}/d is the inverse of :g—ideal for isolating errors in logs or filtering data.',
+  }),
+  makeLab({
+    id: 'lab-m4-substitute-reuse-search',
+    title: 'Reuse Last Search in Substitute (:%s//new/g)',
+    tier: 4,
+    context: 'react',
+    language: 'jsx',
+    objective:
+      'Search for "legacyApi" with /legacyApi<CR>, then replace all occurrences with "modernApi" using :%s//modernApi/g.',
+    starterCode: `import { legacyApi } from './api'
+export const data = legacyApi()`,
+    targetCode: `import { modernApi } from './api'
+export const data = modernApi()`,
+    hints: [
+      'Press /legacyApi<CR>, then run :%s//modernApi/g<CR> (empty pattern reuses last search).',
+    ],
+    optimalSteps: [
+      { keys: '/legacyApi<CR>', description: 'Search for legacyApi' },
+      {
+        keys: ':%s//modernApi/g<CR>',
+        description: 'Substitute last search pattern with modernApi',
+      },
+    ],
+    optimalExplanation:
+      'Leaving the search part empty in :%s//replacement/g reuses your last search pattern—great for complex regexes.',
+  }),
+  makeLab({
+    id: 'lab-m4-macro-normalize-go',
+    title: 'Macro: Comment Out Block with Normalized Cursor',
+    tier: 4,
+    context: 'go',
+    language: 'go',
+    objective:
+      'Record a macro that normalizes to column 0 (0), inserts "// ", and moves down (j), then replay 2@a.',
+    starterCode: `fmt.Println("a")
+fmt.Println("b")
+fmt.Println("c")`,
+    targetCode: `// fmt.Println("a")
+// fmt.Println("b")
+// fmt.Println("c")`,
+    hints: [
+      'Run qa0i// <Esc>jq, then replay with 2@a.',
+    ],
+    optimalSteps: [
+      { keys: 'qa', description: 'Start recording macro a' },
+      { keys: '0i// <Esc>', description: 'Normalize to col 0 and insert // ' },
+      { keys: 'j', description: 'Move down to next line' },
+      { keys: 'q', description: 'Stop recording' },
+      { keys: '2@a', description: 'Replay macro 2 times' },
+    ],
+    optimalExplanation:
+      'Practical Vim Tip 66 (Normalize, Strike, Abort): always start macros with a normalizing motion like 0 or ^.',
+  }),
 ]
 
 export const VIM_LABS: VimLab[] = [...VIM_LABS_RAW].sort(
