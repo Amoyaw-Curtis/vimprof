@@ -9,7 +9,11 @@ import { go } from '@codemirror/lang-go'
 import { markdown } from '@codemirror/lang-markdown'
 import { getCM, Vim, vim } from '@replit/codemirror-vim'
 import { VimLab } from '../types/vim'
-import { adjustNumberInLine, findTagRange } from '../utils/vimHelpers'
+import {
+  adjustNumberInLine,
+  findTagRange,
+  resolveExLineAddress,
+} from '../utils/vimHelpers'
 
 let vimExtensionsRegistered = false
 
@@ -62,6 +66,38 @@ function ensureVimCustomExtensions() {
 
   registerTagMotion('innerTagMotion', true, 'it')
   registerTagMotion('aroundTagMotion', false, 'at')
+
+  Vim.defineEx('copy', 't', (cm, params) => {
+    const curLine = cm.getCursor().line
+    const lastLine = cm.lastLine()
+    const start = Math.max(0, Math.min(lastLine, params.line ?? curLine))
+    const end = Math.max(start, Math.min(lastLine, params.lineEnd ?? start))
+    const dest = resolveExLineAddress(params.argString ?? '', curLine, lastLine)
+    if (dest === null) return
+
+    const lines = cm.getValue().split('\n')
+    const copied = lines.slice(start, end + 1)
+    lines.splice(dest + 1, 0, ...copied)
+    cm.setValue(lines.join('\n'))
+    cm.setCursor({ line: dest + copied.length, ch: 0 })
+  })
+
+  Vim.defineEx('move', 'm', (cm, params) => {
+    const curLine = cm.getCursor().line
+    const lastLine = cm.lastLine()
+    const start = Math.max(0, Math.min(lastLine, params.line ?? curLine))
+    const end = Math.max(start, Math.min(lastLine, params.lineEnd ?? start))
+    const dest = resolveExLineAddress(params.argString ?? '', curLine, lastLine)
+    if (dest === null || (dest >= start - 1 && dest <= end)) return
+
+    const lines = cm.getValue().split('\n')
+    const count = end - start + 1
+    const moved = lines.splice(start, count)
+    const insertAt = dest > end ? dest - count + 1 : dest + 1
+    lines.splice(insertAt, 0, ...moved)
+    cm.setValue(lines.join('\n'))
+    cm.setCursor({ line: insertAt + moved.length - 1, ch: 0 })
+  })
 }
 
 interface VimEditorProps {

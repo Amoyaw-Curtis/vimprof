@@ -130,6 +130,30 @@ export function findTagRange(
     : { from: best.openStart, to: best.closeEnd }
 }
 
+/**
+ * Resolves a Vim Ex line address ('.', '$', '0', '6', '+2', '-1')
+ * to a 0-based target line index (-1 means before line 0).
+ */
+export function resolveExLineAddress(
+  addr: string,
+  currentLine: number,
+  lastLine: number,
+): number | null {
+  const trimmed = addr.trim()
+  if (trimmed === '' || trimmed === '.') return currentLine
+  if (trimmed === '$') return lastLine
+  if (trimmed === '0') return -1
+  if (/^[+-]\d+$/.test(trimmed)) {
+    const val = currentLine + parseInt(trimmed, 10)
+    return Math.max(-1, Math.min(lastLine, val))
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const val = parseInt(trimmed, 10) - 1
+    return Math.max(0, Math.min(lastLine, val))
+  }
+  return null
+}
+
 export interface SearchResults {
   tips: VimTip[]
   labs: VimLab[]

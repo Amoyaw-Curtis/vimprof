@@ -8,6 +8,7 @@ import {
   formatTipAsMarkdown,
   isLabComplete,
   normalizeCode,
+  resolveExLineAddress,
   searchTipsAndLabs,
 } from './vimHelpers'
 
@@ -102,5 +103,16 @@ describe('findTagRange', () => {
     expect(sample.slice(range!.from, range!.to)).toBe(
       '<span className="text-sm">Offline</span>',
     )
+  })
+})
+
+describe('resolveExLineAddress', () => {
+  it('resolves ., $, 0, line numbers, and relative offsets', () => {
+    expect(resolveExLineAddress('.', 3, 10)).toBe(3)
+    expect(resolveExLineAddress('$', 3, 10)).toBe(10)
+    expect(resolveExLineAddress('0', 3, 10)).toBe(-1)
+    expect(resolveExLineAddress('6', 3, 10)).toBe(5)
+    expect(resolveExLineAddress('+2', 3, 10)).toBe(5)
+    expect(resolveExLineAddress('-1', 3, 10)).toBe(2)
   })
 })
