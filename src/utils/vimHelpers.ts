@@ -24,7 +24,9 @@ export function isLabComplete(current: string, target: string): boolean {
  * like <Esc>, <CR>, or <C-v> count as 1 keystroke each.
  */
 export function countVimKeystrokes(sequence: string): number {
-  const tokens = sequence.match(/<[^>]+>|./g)
+  const tokens = sequence.match(
+    /<(?:Esc|CR|BS|Tab|Space|[CSAM]-[^>]+)>|./g,
+  )
   return tokens ? tokens.length : 0
 }
 

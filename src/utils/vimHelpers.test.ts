@@ -58,6 +58,7 @@ describe('countVimKeystrokes', () => {
   it('counts angle-bracket tokens as 1 keystroke each', () => {
     expect(countVimKeystrokes('<C-v>2jIexport <Esc>')).toBe(12)
     expect(countVimKeystrokes('f(da(x')).toBe(6)
+    expect(countVimKeystrokes('jS<h2>Welcome Back<Esc>')).toBe(19)
   })
 })
 
