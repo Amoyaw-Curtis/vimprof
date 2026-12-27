@@ -4,7 +4,7 @@ import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { javascript } from '@codemirror/lang-javascript'
-import { vueLanguage } from '@codemirror/lang-vue'
+import { vue } from '@codemirror/lang-vue'
 import { go } from '@codemirror/lang-go'
 import { markdown } from '@codemirror/lang-markdown'
 import { getCM, Vim, vim } from '@replit/codemirror-vim'
@@ -77,7 +77,7 @@ function getLanguageExtension(language: VimLab['language']): Extension {
     case 'jsx':
       return javascript({ jsx: true, typescript: true })
     case 'vue':
-      return vueLanguage
+      return vue()
     case 'go':
       return go()
     case 'markdown':
