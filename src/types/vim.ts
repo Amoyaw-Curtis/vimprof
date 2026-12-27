@@ -14,6 +14,11 @@ export interface VimTip {
   exampleAfter?: string
 }
 
+export interface OptimalStep {
+  keys: string
+  description: string
+}
+
 export interface VimLab {
   id: string
   title: string
@@ -26,6 +31,7 @@ export interface VimLab {
   par: number
   hints: string[]
   optimalKeys: string
+  optimalSteps: OptimalStep[]
   optimalExplanation: string
 }
 
