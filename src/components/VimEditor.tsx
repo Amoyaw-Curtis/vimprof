@@ -125,7 +125,50 @@ export function VimEditor({
       }
     })
 
+    let awaitingInsertRegister = false
+
     const handleDomKeyDown = (event: KeyboardEvent) => {
+      const view = viewRef.current
+      const cm = view ? getCM(view) : null
+      const inInsert = Boolean(cm?.state?.vim?.insertMode)
+
+      if (awaitingInsertRegister) {
+        if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)) {
+          return
+        }
+        awaitingInsertRegister = false
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          return
+        }
+        if (event.key.length === 1 && view) {
+          event.preventDefault()
+          event.stopPropagation()
+          onKeystrokeRef.current(event.key)
+          const regText =
+            Vim.getRegisterController().getRegister(event.key)?.toString() ?? ''
+          if (regText) {
+            view.dispatch(view.state.replaceSelection(regText))
+          }
+          return
+        }
+      }
+
+      if (
+        inInsert &&
+        event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'r'
+      ) {
+        event.preventDefault()
+        event.stopPropagation()
+        awaitingInsertRegister = true
+        onKeystrokeRef.current('<C-r>')
+        return
+      }
+
       const label = formatKeyLabel(event)
       if (label) {
         onKeystrokeRef.current(label)
