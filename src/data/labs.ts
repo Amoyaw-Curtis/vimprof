@@ -813,8 +813,8 @@ WARN High memory usage`,
     optimalSteps: [
       { keys: 'j', description: 'Move down to <h1>' },
       {
-        keys: 'S<h2>Welcome Back</h2><Esc>',
-        description: 'Substitute entire line while preserving indent',
+        keys: 'S<h2>Welcome Back<Esc>',
+        description: 'Substitute entire line (editor auto-closes </h2>)',
       },
     ],
     optimalExplanation:
