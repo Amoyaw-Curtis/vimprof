@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Columns2, Compass, Search, Terminal, Timer } from 'lucide-react'
+import { BookOpen, Columns2, Compass, Keyboard, Search, Terminal, Timer } from 'lucide-react'
 import { VIM_LABS } from './data/labs'
 import { VIM_TIPS } from './data/tips'
 import { useProgress } from './hooks/useProgress'
@@ -9,8 +9,9 @@ import { LabView } from './components/LabView'
 import { CheatSheetView } from './components/CheatSheetView'
 import { MultiFileSandbox } from './components/MultiFileSandbox'
 import { SpeedRunView } from './components/SpeedRunView'
+import { CornePlaygroundView } from './components/CornePlaygroundView'
 
-type ActiveTab = 'path' | 'labs' | 'speedrun' | 'sandbox' | 'cheatsheet'
+type ActiveTab = 'path' | 'labs' | 'speedrun' | 'sandbox' | 'corne' | 'cheatsheet'
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('path')
@@ -103,6 +104,17 @@ export function App() {
                 Sandbox
               </button>
               <button
+                onClick={() => setActiveTab('corne')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  activeTab === 'corne'
+                    ? 'bg-zinc-800 text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                Corne DH
+              </button>
+              <button
                 onClick={() => setActiveTab('cheatsheet')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'cheatsheet'
@@ -160,6 +172,8 @@ export function App() {
         {activeTab === 'speedrun' && <SpeedRunView labs={VIM_LABS} />}
 
         {activeTab === 'sandbox' && <MultiFileSandbox />}
+
+        {activeTab === 'corne' && <CornePlaygroundView />}
 
         {activeTab === 'cheatsheet' && (
           <CheatSheetView
