@@ -17,6 +17,12 @@ import {
   CornePresetId,
   findCharChord,
 } from '../data/corneKeymap'
+import {
+  applyBackspace,
+  applyKeystroke,
+  hasUncorrectedMistake,
+  isPromptComplete,
+} from '../utils/corneTyping'
 import { CorneKeyboard } from './CorneKeyboard'
 
 const CORNE_STORAGE_KEY = 'vimprof_corne_progress_v1'
@@ -25,20 +31,22 @@ interface CorneStats {
   bestWpm: number
   completedPrompts: number
   misses: Record<string, number>
+  backspaceMode?: boolean
 }
 
 function loadCorneStats(): CorneStats {
   try {
     const raw = localStorage.getItem(CORNE_STORAGE_KEY)
-    if (!raw) return { bestWpm: 0, completedPrompts: 0, misses: {} }
+    if (!raw) return { bestWpm: 0, completedPrompts: 0, misses: {}, backspaceMode: false }
     const parsed = JSON.parse(raw) as Partial<CorneStats>
     return {
       bestWpm: parsed.bestWpm ?? 0,
       completedPrompts: parsed.completedPrompts ?? 0,
       misses: parsed.misses ?? {},
+      backspaceMode: parsed.backspaceMode ?? false,
     }
   } catch {
-    return { bestWpm: 0, completedPrompts: 0, misses: {} }
+    return { bestWpm: 0, completedPrompts: 0, misses: {}, backspaceMode: false }
   }
 }
 
@@ -47,7 +55,7 @@ export function CornePlaygroundView() {
   const [drillId, setDrillId] = useState<string>(CORNE_DRILLS[0].id)
   const [promptIndex, setPromptIndex] = useState(0)
   const [customWeakPrompt, setCustomWeakPrompt] = useState<string | null>(null)
-  const [cursor, setCursor] = useState(0)
+  const [typedChars, setTypedChars] = useState('')
   const [hadErrorAtCursor, setHadErrorAtCursor] = useState(false)
   const [totalTyped, setTotalTyped] = useState(0)
   const [correctTyped, setCorrectTyped] = useState(0)
@@ -60,18 +68,24 @@ export function CornePlaygroundView() {
   const [showFingerZones, setShowFingerZones] = useState(true)
   const [showAdvisor, setShowAdvisor] = useState(false)
   const [stats, setStats] = useState<CorneStats>(() => loadCorneStats())
+  const backspaceMode = stats.backspaceMode ?? false
 
   const captureRef = useRef<HTMLDivElement>(null)
   const preset = CORNE_PRESETS[presetId]
   const currentDrill = CORNE_DRILLS.find((d) => d.id === drillId) ?? CORNE_DRILLS[0]
   const promptText = customWeakPrompt ?? currentDrill.prompts[promptIndex] ?? currentDrill.prompts[0]
-  const isComplete = cursor >= promptText.length
-  const targetChar = isComplete ? '' : promptText[cursor]
+  const cursor = typedChars.length
+  const hasMistake = hasUncorrectedMistake(typedChars, promptText)
+  const isComplete = isPromptComplete(typedChars, promptText)
+  const targetChar = cursor >= promptText.length ? '' : promptText[cursor]
 
   const targetChord = useMemo(() => {
+    if (backspaceMode && hasMistake) {
+      return findCharChord('Backspace', preset)
+    }
     if (!targetChar) return null
     return findCharChord(targetChar, preset)
-  }, [targetChar, preset])
+  }, [backspaceMode, hasMistake, targetChar, preset])
 
   useEffect(() => {
     if (autoSwitchLayer && targetChord) {
@@ -95,7 +109,7 @@ export function CornePlaygroundView() {
   }
 
   const resetPromptState = () => {
-    setCursor(0)
+    setTypedChars('')
     setHadErrorAtCursor(false)
     setTotalTyped(0)
     setCorrectTyped(0)
@@ -151,8 +165,25 @@ export function CornePlaygroundView() {
       return
     }
 
+    if (e.key === 'Backspace') {
+      e.preventDefault()
+      if (backspaceMode) {
+        setTypedChars((prev) => applyBackspace(prev))
+        setHadErrorAtCursor(false)
+      }
+      return
+    }
+
     const pressed = e.key === 'Enter' ? '\n' : e.key === 'Tab' ? '\t' : e.key
     if (pressed.length !== 1) return
+
+    const result = applyKeystroke(
+      typedChars,
+      promptText,
+      pressed,
+      backspaceMode ? 'backspace' : 'strict',
+    )
+    if (!result.expectedChar) return
 
     const now = Date.now()
     if (!startTime) {
@@ -162,15 +193,14 @@ export function CornePlaygroundView() {
 
     setTotalTyped((t) => t + 1)
 
-    if (pressed === targetChar) {
-      const nextCursor = cursor + 1
+    if (result.isCorrect) {
       const nextCorrect = correctTyped + 1
       setCorrectTyped(nextCorrect)
-      setCursor(nextCursor)
+      setTypedChars(result.nextTyped)
       setHadErrorAtCursor(false)
       setStreak((s) => s + 1)
 
-      if (nextCursor >= promptText.length) {
+      if (isPromptComplete(result.nextTyped, promptText)) {
         const mins = Math.max((now - (startTime ?? now)) / 60000, 1 / 60)
         const finalWpm = Math.round(nextCorrect / 5 / mins)
         persistStats({
@@ -180,11 +210,15 @@ export function CornePlaygroundView() {
         })
       }
     } else {
-      setHadErrorAtCursor(true)
+      if (result.advanced) {
+        setTypedChars(result.nextTyped)
+      } else {
+        setHadErrorAtCursor(true)
+      }
       setStreak(0)
       const nextMisses = {
         ...stats.misses,
-        [targetChar]: (stats.misses[targetChar] ?? 0) + 1,
+        [result.expectedChar]: (stats.misses[result.expectedChar] ?? 0) + 1,
       }
       persistStats({ ...stats, misses: nextMisses })
     }
@@ -226,6 +260,22 @@ export function CornePlaygroundView() {
               </button>
             ))}
           </div>
+
+          <button
+            onClick={() => {
+              persistStats({ ...stats, backspaceMode: !backspaceMode })
+              resetPromptState()
+              captureRef.current?.focus()
+            }}
+            className={`rounded-lg border px-2.5 py-1 text-xs transition ${
+              backspaceMode
+                ? 'border-amber-400 bg-amber-400 font-medium text-zinc-950'
+                : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+            }`}
+            title="Record mistyped characters like a normal editor so you must press Backspace to fix them"
+          >
+            Backspace Mode
+          </button>
 
           <button
             onClick={() => setAutoSwitchLayer((v) => !v)}
@@ -375,9 +425,20 @@ export function CornePlaygroundView() {
           {promptText.split('').map((ch, idx) => {
             const displayChar = ch === ' ' ? '␣' : ch
             if (idx < cursor) {
+              const typedCh = typedChars[idx]
+              if (typedCh === ch) {
+                return (
+                  <span key={idx} className="text-emerald-300">
+                    {ch}
+                  </span>
+                )
+              }
               return (
-                <span key={idx} className="text-emerald-300">
-                  {ch}
+                <span
+                  key={idx}
+                  className="rounded bg-rose-500/30 px-0.5 text-rose-200 underline decoration-rose-400"
+                >
+                  {typedCh === ' ' ? '␣' : typedCh}
                 </span>
               )
             }
@@ -403,6 +464,14 @@ export function CornePlaygroundView() {
           })}
         </div>
 
+        {backspaceMode && cursor === promptText.length && hasMistake && (
+          <div className="mt-4 flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <span className="font-medium">
+              Uncorrected mistake(s) — press Backspace to fix before completing.
+            </span>
+          </div>
+        )}
+
         {isComplete && (
           <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
             <span className="flex items-center gap-1.5 font-medium">
@@ -421,7 +490,11 @@ export function CornePlaygroundView() {
           {targetChord ? (
             <>
               <kbd className="rounded-md bg-emerald-400 px-2 py-0.5 font-mono text-sm font-bold text-zinc-950">
-                {targetChar === ' ' ? 'Space' : targetChar}
+                {backspaceMode && hasMistake
+                  ? 'Bksp'
+                  : targetChar === ' '
+                    ? 'Space'
+                    : targetChar}
               </kbd>
               <span className="font-mono text-xs text-zinc-200">
                 {targetChord.instruction}
