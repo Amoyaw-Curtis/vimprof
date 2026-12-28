@@ -78,11 +78,11 @@ function KeyCap({
   }
   if (isHoldTarget) {
     stateClass =
-      'border-amber-400 bg-amber-500/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.35)] ring-1 ring-amber-400/50'
+      'border-amber-300 bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
   }
   if (isTapTarget) {
     stateClass =
-      'border-emerald-400 bg-emerald-500/25 text-emerald-100 shadow-[0_0_14px_rgba(16,185,129,0.45)] ring-1 ring-emerald-400/60'
+      'border-emerald-300 bg-emerald-400 text-zinc-950 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
   }
 
   return (
@@ -93,12 +93,16 @@ function KeyCap({
       title={`${keyDef.id} (${keyDef.finger})`}
     >
       {keyDef.shiftLegend && (
-        <span className="absolute top-0.5 right-1 font-mono text-[9px] leading-none text-zinc-500">
+        <span
+          className={`absolute top-0.5 right-1 font-mono text-[9px] leading-none ${
+            isTapTarget || isHoldTarget ? 'text-zinc-900/80' : 'text-zinc-500'
+          }`}
+        >
           {keyDef.shiftLegend}
         </span>
       )}
       {isHoldTarget && (
-        <span className="absolute -top-1.5 rounded bg-amber-500 px-1 font-mono text-[8px] font-bold text-zinc-950">
+        <span className="absolute -top-1.5 rounded bg-zinc-950 px-1 font-mono text-[8px] font-bold text-amber-300">
           HOLD
         </span>
       )}
@@ -108,7 +112,7 @@ function KeyCap({
       {keyDef.hold && (
         <span
           className={`mt-0.5 font-mono text-[9px] leading-none ${
-            isHoldTarget ? 'text-amber-300' : 'text-zinc-500'
+            isTapTarget || isHoldTarget ? 'font-semibold text-zinc-900/80' : 'text-zinc-500'
           }`}
         >
           {keyDef.hold}
@@ -144,7 +148,7 @@ export function CorneKeyboard({
                 onClick={() => onSelectLayer(id)}
                 className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
                   active
-                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                    ? 'bg-emerald-400 font-semibold text-zinc-950'
                     : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200'
                 }`}
               >

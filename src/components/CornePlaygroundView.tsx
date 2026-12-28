@@ -218,7 +218,7 @@ export function CornePlaygroundView() {
                 onClick={() => setPresetId(id)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   presetId === id
-                    ? 'bg-emerald-500/20 text-emerald-300'
+                    ? 'bg-emerald-400 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -231,7 +231,7 @@ export function CornePlaygroundView() {
             onClick={() => setAutoSwitchLayer((v) => !v)}
             className={`rounded-lg border px-2.5 py-1 text-xs transition ${
               autoSwitchLayer
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                ? 'border-emerald-400 bg-emerald-400 font-medium text-zinc-950'
                 : 'border-zinc-800 bg-zinc-900 text-zinc-400'
             }`}
           >
@@ -273,7 +273,7 @@ export function CornePlaygroundView() {
               onClick={() => selectDrill(drill.id)}
               className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                 active
-                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                  ? 'border-emerald-400 bg-zinc-800 text-white ring-1 ring-emerald-400/50'
                   : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
               }`}
             >
@@ -376,7 +376,7 @@ export function CornePlaygroundView() {
             const displayChar = ch === ' ' ? '␣' : ch
             if (idx < cursor) {
               return (
-                <span key={idx} className="text-emerald-400">
+                <span key={idx} className="text-emerald-300">
                   {ch}
                 </span>
               )
@@ -387,8 +387,8 @@ export function CornePlaygroundView() {
                   key={idx}
                   className={`rounded px-0.5 ${
                     hadErrorAtCursor
-                      ? 'bg-rose-500/35 text-rose-200 ring-1 ring-rose-400'
-                      : 'bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400'
+                      ? 'bg-rose-500 font-bold text-white'
+                      : 'bg-emerald-400 font-bold text-zinc-950'
                   }`}
                 >
                   {displayChar}
@@ -420,7 +420,7 @@ export function CornePlaygroundView() {
           <span className="text-xs text-zinc-400">Next Chord:</span>
           {targetChord ? (
             <>
-              <kbd className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-sm font-bold text-emerald-300">
+              <kbd className="rounded-md bg-emerald-400 px-2 py-0.5 font-mono text-sm font-bold text-zinc-950">
                 {targetChar === ' ' ? 'Space' : targetChar}
               </kbd>
               <span className="font-mono text-xs text-zinc-200">
