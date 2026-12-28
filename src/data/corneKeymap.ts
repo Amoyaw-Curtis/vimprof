@@ -427,8 +427,11 @@ export function findCharChord(char: string, preset: CornePreset): CharChord | nu
   const l2 = preset.layers[2]
   const l3 = preset.layers[3]
 
-  // 1. Layer 0 direct tap
-  const l0Direct = l0.keys.find((k) => k.tap === char)
+  // 1. Layer 0 direct tap (prefer Right Thumb for Backspace)
+  const l0Direct =
+    (char === 'Backspace'
+      ? l0.keys.find((k) => k.id === 'R_THUMB_1' && k.tap === 'Backspace')
+      : undefined) ?? l0.keys.find((k) => k.tap === char)
   if (l0Direct) {
     const label = char === ' ' ? 'Space' : char === '\n' ? 'Enter' : char === '\t' ? 'Tab' : keyLabel(l0Direct)
     return {

@@ -77,6 +77,10 @@ describe('Corne v4 keymap & drills', () => {
       expect(plus?.tapKeyId).toBe('L_R0_C5')
 
       expect(preset.layers[2].keys.find((k) => k.id === 'L_R1_C5')?.tap).toBe('_')
+
+      const bksp = findCharChord('Backspace', preset)
+      expect(bksp?.layer).toBe(0)
+      expect(bksp?.tapKeyId).toBe('R_THUMB_1')
     }
   })
 })
