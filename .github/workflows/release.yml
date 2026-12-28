@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint & Test
+        run: |
+          pnpm lint
+          pnpm test
+
+      - name: Build Tauri macOS bundle
+        run: pnpm tauri:build
+
+      - name: Compute DMG metadata
+        id: dmg
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DMG_PATH="src-tauri/target/release/bundle/dmg/VimProf_${VERSION}_aarch64.dmg"
+          if [ ! -f "$DMG_PATH" ]; then
+            DMG_PATH=$(find src-tauri/target/release/bundle/dmg -name '*.dmg' | head -n 1)
+          fi
+          SHA256=$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "path=$DMG_PATH" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.dmg.outputs.path }}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes
+
+      - name: Publish to Homebrew Tap
+        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          VERSION="${{ steps.dmg.outputs.version }}"
+          DMG_PATH="${{ steps.dmg.outputs.path }}"
+          SHA256="${{ steps.dmg.outputs.sha256 }}"
+          TAP_TAG="vimprof-v${VERSION}"
+
+          gh release create "$TAP_TAG" "$DMG_PATH" \
+            --repo Amoyaw-Curtis/homebrew-tap \
+            --title "VimProf v${VERSION}" \
+            --notes "Release VimProf v${VERSION}"
+
+          gh repo clone Amoyaw-Curtis/homebrew-tap /tmp/homebrew-tap
+          cd /tmp/homebrew-tap
+          git checkout -b "chore/bump-vimprof-${VERSION}"
+          sed -i '' "s/version \".*\"/version \"${VERSION}\"/" Casks/vimprof.rb
+          sed -i '' "s/sha256 arm:   \".*\"/sha256 arm:   \"${SHA256}\"/" Casks/vimprof.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/vimprof.rb
+          git commit -m "chore: bump vimprof cask to ${VERSION}"
+          git push -u origin "chore/bump-vimprof-${VERSION}"
+          gh pr create --title "chore: bump vimprof cask to ${VERSION}" \
+            --body "Automated cask update for VimProf v${VERSION}."
