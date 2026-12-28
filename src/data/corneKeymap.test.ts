@@ -54,13 +54,29 @@ describe('Corne v4 keymap & drills', () => {
     expect(rightUpper?.holdKeyIds).toContain('L_R1_C4') // T (LSft)
   })
 
-  it('resolves ) via Layer 3 fallback on current and direct Layer 2 thumb on recommended', () => {
-    const currentRParen = findCharChord(')', CURRENT_CORNE_PRESET)
-    expect(currentRParen?.layer).toBe(3)
-    expect(currentRParen?.tapKeyId).toBe('L_THUMB_1')
+  it('resolves mirrored Layer 2 brackets and operators on both presets', () => {
+    for (const preset of [CURRENT_CORNE_PRESET, RECOMMENDED_CORNE_PRESET]) {
+      const lbrace = findCharChord('{', preset)
+      expect(lbrace?.layer).toBe(2)
+      expect(lbrace?.tapKeyId).toBe('L_R0_C1')
 
-    const recommendedRParen = findCharChord(')', RECOMMENDED_CORNE_PRESET)
-    expect(recommendedRParen?.layer).toBe(2)
-    expect(recommendedRParen?.tapKeyId).toBe('L_THUMB_1')
+      const rbrace = findCharChord('}', preset)
+      expect(rbrace?.layer).toBe(2)
+      expect(rbrace?.tapKeyId).toBe('L_R2_C1')
+
+      const lparen = findCharChord('(', preset)
+      expect(lparen?.layer).toBe(2)
+      expect(lparen?.tapKeyId).toBe('L_R0_C4')
+
+      const rparen = findCharChord(')', preset)
+      expect(rparen?.layer).toBe(2)
+      expect(rparen?.tapKeyId).toBe('L_THUMB_1')
+
+      const plus = findCharChord('+', preset)
+      expect(plus?.layer).toBe(2)
+      expect(plus?.tapKeyId).toBe('L_R0_C5')
+
+      expect(preset.layers[2].keys.find((k) => k.id === 'L_R1_C5')?.tap).toBe('_')
+    }
   })
 })

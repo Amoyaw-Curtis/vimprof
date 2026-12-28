@@ -234,12 +234,12 @@ const LAYER_2_CURRENT = buildLayer(
   'L-Thumb TD(0)',
   {
     main: [
-      [T('Vol+'), T('{'), T('&'), T('*'), T('('), T('}')],
-      [T('Vol-'), T(':'), T('$'), T('%'), T('^'), T('+')],
-      [T('LGui'), T('_'), T('!'), T('@'), T('#'), T('|')],
+      [T('Vol+'), T('{'), T('&'), T('*'), T('('), T('+')],
+      [T('Vol-'), T(':'), T('$'), T('%'), T('^'), T('_')],
+      [T('LGui'), T('}'), T('!'), T('@'), T('#'), T('|')],
     ],
     inner: [TRNS, TRNS],
-    thumbs: [EMPTY, T('#'), T('`')],
+    thumbs: [EMPTY, T(')'), T('`')],
   },
   {
     main: [
@@ -369,9 +369,7 @@ export const RECOMMENDED_CORNE_PRESET: CornePreset = {
     }),
     2: patchLayerKeys(
       LAYER_2_CURRENT,
-      {
-        L_THUMB_1: { tap: ')', legend: ')' },
-      },
+      {},
       'Hold L-Thumb Esc (LT 2)',
     ),
     3: LAYER_3_CURRENT,
@@ -387,12 +385,12 @@ export const CORNE_PRESETS: Record<CornePresetId, CornePreset> = {
 
 export const CORNE_IMPROVEMENTS: CorneImprovement[] = [
   {
-    id: 'add-rparen-l2',
-    title: 'Add `)` to Layer 2 Left Thumb',
+    id: 'inner-keys-operators',
+    title: 'Map Inner Corne v4 Keys to `- / _` and `= / +`',
     problem:
-      'Your Layer 2 has `(` on `P`, `{` on `W`, `}` on `B`, but `)` is missing — forcing `LT(3) + Shift + 0`.',
-    fix: 'Bind `)` to `L_THUMB_1` on Layer 2 (directly mirroring `0` on Layer 3).',
-    impact: 'Makes `()`, `() => {}`, and function calls effortless without layer-chording Shift.',
+      'Your 4 inner keys on Layer 0 are currently Arrows, even though you already have Arrows on Layer 1 home row (`N E I O`).',
+    fix: 'Bind `-` / `_` and `=` / `+` to the inner keys on Layer 0.',
+    impact: 'Saves frequent layer holds for high-frequency coding operators like `=>`, `->`, `!==`, and `:=`.',
   },
   {
     id: 'replace-td0-lt2',
@@ -480,17 +478,6 @@ export function findCharChord(char: string, preset: CornePreset): CharChord | nu
       tapKeyId: l2Direct.id,
       holdKeyIds: ['L_THUMB_0'],
       instruction: `Hold ${l2Trigger} + Tap ${keyLabel(l2Direct)}`,
-    }
-  }
-
-  // 5. Fallback for ')' on current preset (Layer 3 + Shift + 0)
-  if (char === ')') {
-    return {
-      char,
-      layer: 3,
-      tapKeyId: 'L_THUMB_1',
-      holdKeyIds: ['R_THUMB_1', 'L_R1_C4'],
-      instruction: 'Hold R-Thumb Bksp (L3) + T (LSft) + Tap 0  [Tip: add ) to L2 thumb!]',
     }
   }
 
