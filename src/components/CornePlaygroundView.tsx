@@ -1,0 +1,497 @@
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  CheckCircle2,
+  Flame,
+  Keyboard,
+  Lightbulb,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from 'lucide-react'
+import { CORNE_DRILLS } from '../data/corneDrills'
+import {
+  CORNE_IMPROVEMENTS,
+  CORNE_PRESETS,
+  CorneLayerId,
+  CornePresetId,
+  findCharChord,
+} from '../data/corneKeymap'
+import { CorneKeyboard } from './CorneKeyboard'
+
+const CORNE_STORAGE_KEY = 'vimprof_corne_progress_v1'
+
+interface CorneStats {
+  bestWpm: number
+  completedPrompts: number
+  misses: Record<string, number>
+}
+
+function loadCorneStats(): CorneStats {
+  try {
+    const raw = localStorage.getItem(CORNE_STORAGE_KEY)
+    if (!raw) return { bestWpm: 0, completedPrompts: 0, misses: {} }
+    const parsed = JSON.parse(raw) as Partial<CorneStats>
+    return {
+      bestWpm: parsed.bestWpm ?? 0,
+      completedPrompts: parsed.completedPrompts ?? 0,
+      misses: parsed.misses ?? {},
+    }
+  } catch {
+    return { bestWpm: 0, completedPrompts: 0, misses: {} }
+  }
+}
+
+export function CornePlaygroundView() {
+  const [presetId, setPresetId] = useState<CornePresetId>('current')
+  const [drillId, setDrillId] = useState<string>(CORNE_DRILLS[0].id)
+  const [promptIndex, setPromptIndex] = useState(0)
+  const [customWeakPrompt, setCustomWeakPrompt] = useState<string | null>(null)
+  const [cursor, setCursor] = useState(0)
+  const [hadErrorAtCursor, setHadErrorAtCursor] = useState(false)
+  const [totalTyped, setTotalTyped] = useState(0)
+  const [correctTyped, setCorrectTyped] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [startTime, setStartTime] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState<number>(Date.now())
+  const [isFocused, setIsFocused] = useState(false)
+  const [activeLayer, setActiveLayer] = useState<CorneLayerId>(0)
+  const [autoSwitchLayer, setAutoSwitchLayer] = useState(true)
+  const [showFingerZones, setShowFingerZones] = useState(true)
+  const [showAdvisor, setShowAdvisor] = useState(false)
+  const [stats, setStats] = useState<CorneStats>(() => loadCorneStats())
+
+  const captureRef = useRef<HTMLDivElement>(null)
+  const preset = CORNE_PRESETS[presetId]
+  const currentDrill = CORNE_DRILLS.find((d) => d.id === drillId) ?? CORNE_DRILLS[0]
+  const promptText = customWeakPrompt ?? currentDrill.prompts[promptIndex] ?? currentDrill.prompts[0]
+  const isComplete = cursor >= promptText.length
+  const targetChar = isComplete ? '' : promptText[cursor]
+
+  const targetChord = useMemo(() => {
+    if (!targetChar) return null
+    return findCharChord(targetChar, preset)
+  }, [targetChar, preset])
+
+  useEffect(() => {
+    if (autoSwitchLayer && targetChord) {
+      setActiveLayer(targetChord.layer)
+    }
+  }, [autoSwitchLayer, targetChord])
+
+  useEffect(() => {
+    if (!startTime || isComplete) return
+    const id = window.setInterval(() => setNowMs(Date.now()), 200)
+    return () => window.clearInterval(id)
+  }, [startTime, isComplete])
+
+  const persistStats = (next: CorneStats) => {
+    setStats(next)
+    try {
+      localStorage.setItem(CORNE_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const resetPromptState = () => {
+    setCursor(0)
+    setHadErrorAtCursor(false)
+    setTotalTyped(0)
+    setCorrectTyped(0)
+    setStreak(0)
+    setStartTime(null)
+  }
+
+  const selectDrill = (id: string) => {
+    setCustomWeakPrompt(null)
+    setDrillId(id)
+    setPromptIndex(0)
+    resetPromptState()
+    captureRef.current?.focus()
+  }
+
+  const nextPrompt = () => {
+    if (customWeakPrompt) {
+      setCustomWeakPrompt(null)
+    } else {
+      setPromptIndex((i) => (i + 1) % currentDrill.prompts.length)
+    }
+    resetPromptState()
+    captureRef.current?.focus()
+  }
+
+  const startWeakKeysDrill = () => {
+    const topMisses = Object.entries(stats.misses)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([ch]) => ch)
+    if (topMisses.length === 0) return
+    const generated = Array.from({ length: 4 }, () => topMisses.join('')).join(' ')
+    setCustomWeakPrompt(generated)
+    resetPromptState()
+    captureRef.current?.focus()
+  }
+
+  const elapsedMinutes = startTime ? Math.max((nowMs - startTime) / 60000, 1 / 60) : 0
+  const wpm = startTime && correctTyped > 0 ? Math.round(correctTyped / 5 / elapsedMinutes) : 0
+  const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'Shift' || e.key === 'CapsLock' || e.key === 'Escape') return
+    if (e.key === ' ' || e.key === 'Tab') {
+      e.preventDefault()
+    }
+    if (isComplete) {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        nextPrompt()
+      }
+      return
+    }
+
+    const pressed = e.key === 'Enter' ? '\n' : e.key === 'Tab' ? '\t' : e.key
+    if (pressed.length !== 1) return
+
+    const now = Date.now()
+    if (!startTime) {
+      setStartTime(now)
+      setNowMs(now)
+    }
+
+    setTotalTyped((t) => t + 1)
+
+    if (pressed === targetChar) {
+      const nextCursor = cursor + 1
+      const nextCorrect = correctTyped + 1
+      setCorrectTyped(nextCorrect)
+      setCursor(nextCursor)
+      setHadErrorAtCursor(false)
+      setStreak((s) => s + 1)
+
+      if (nextCursor >= promptText.length) {
+        const mins = Math.max((now - (startTime ?? now)) / 60000, 1 / 60)
+        const finalWpm = Math.round(nextCorrect / 5 / mins)
+        persistStats({
+          ...stats,
+          bestWpm: Math.max(stats.bestWpm, finalWpm),
+          completedPrompts: stats.completedPrompts + 1,
+        })
+      }
+    } else {
+      setHadErrorAtCursor(true)
+      setStreak(0)
+      const nextMisses = {
+        ...stats.misses,
+        [targetChar]: (stats.misses[targetChar] ?? 0) + 1,
+      }
+      persistStats({ ...stats, misses: nextMisses })
+    }
+  }
+
+  const topWeakKeys = Object.entries(stats.misses)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+
+  return (
+    <div className="space-y-5">
+      {/* Header & Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Keyboard className="h-4 w-4 text-emerald-400" />
+            <h1 className="text-base font-semibold text-zinc-100">
+              Corne v4 · Colemak-DH Programming Playground
+            </h1>
+          </div>
+          <p className="mt-0.5 text-xs text-zinc-400">
+            {customWeakPrompt ? 'Custom Weak Keys Drill' : currentDrill.focus}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+            {(['current', 'recommended'] as CornePresetId[]).map((id) => (
+              <button
+                key={id}
+                onClick={() => setPresetId(id)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  presetId === id
+                    ? 'bg-emerald-400 font-semibold text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {CORNE_PRESETS[id].name}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setAutoSwitchLayer((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 text-xs transition ${
+              autoSwitchLayer
+                ? 'border-emerald-400 bg-emerald-400 font-medium text-zinc-950'
+                : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+            }`}
+          >
+            Auto-Layer
+          </button>
+
+          <button
+            onClick={() => setShowFingerZones((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 text-xs transition ${
+              showFingerZones
+                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+            }`}
+          >
+            Finger Zones
+          </button>
+
+          <button
+            onClick={() => setShowAdvisor((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+              showAdvisor
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+            }`}
+          >
+            <Lightbulb className="h-3.5 w-3.5" />
+            Keymap Advisor
+          </button>
+        </div>
+      </div>
+
+      {/* Stage Selector */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {CORNE_DRILLS.map((drill) => {
+          const active = !customWeakPrompt && drill.id === drillId
+          return (
+            <button
+              key={drill.id}
+              onClick={() => selectDrill(drill.id)}
+              className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
+                active
+                  ? 'border-emerald-400 bg-zinc-800 text-white ring-1 ring-emerald-400/50'
+                  : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              }`}
+            >
+              <span className="font-medium">{drill.title}</span>
+            </button>
+          )
+        })}
+
+        {topWeakKeys.length > 0 && (
+          <button
+            onClick={startWeakKeysDrill}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              customWeakPrompt
+                ? 'border-rose-500/50 bg-rose-500/20 text-rose-200'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+            }`}
+          >
+            <Target className="h-3.5 w-3.5" />
+            Practice Weak Keys
+          </button>
+        )}
+      </div>
+
+      {/* Live Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+          <div className="text-[11px] text-zinc-400">Live WPM</div>
+          <div className="font-mono text-xl font-bold text-emerald-400">{wpm}</div>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+          <div className="text-[11px] text-zinc-400">Accuracy</div>
+          <div className="font-mono text-xl font-bold text-sky-400">{accuracy}%</div>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+          <div className="text-[11px] text-zinc-400">Streak</div>
+          <div className="flex items-center gap-1.5 font-mono text-xl font-bold text-amber-400">
+            <Flame className="h-4 w-4" />
+            {streak}
+          </div>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+          <div className="text-[11px] text-zinc-400">Best WPM</div>
+          <div className="font-mono text-xl font-bold text-zinc-100">{stats.bestWpm}</div>
+        </div>
+      </div>
+
+      {/* Typing Prompt Capture Area */}
+      <div
+        ref={captureRef}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        onClick={() => captureRef.current?.focus()}
+        className={`cursor-text rounded-xl border p-5 outline-none transition ${
+          isFocused
+            ? 'border-emerald-500/60 bg-zinc-900/90 ring-1 ring-emerald-500/30'
+            : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-700'
+        }`}
+      >
+        <div className="mb-3 flex items-center justify-between text-xs">
+          <span
+            className={`font-mono ${
+              isFocused ? 'text-emerald-400' : 'text-zinc-500'
+            }`}
+          >
+            {isFocused
+              ? '● Ready — type on your Corne v4'
+              : '○ Click here to focus and start typing'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                resetPromptState()
+                captureRef.current?.focus()
+              }}
+              className="flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-400 hover:text-zinc-200"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Restart
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                nextPrompt()
+              }}
+              className="flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-300 hover:border-zinc-700"
+            >
+              Next
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        <div className="font-mono text-lg leading-relaxed tracking-wide break-all sm:text-xl">
+          {promptText.split('').map((ch, idx) => {
+            const displayChar = ch === ' ' ? '␣' : ch
+            if (idx < cursor) {
+              return (
+                <span key={idx} className="text-emerald-300">
+                  {ch}
+                </span>
+              )
+            }
+            if (idx === cursor) {
+              return (
+                <span
+                  key={idx}
+                  className={`rounded px-0.5 ${
+                    hadErrorAtCursor
+                      ? 'bg-rose-500 font-bold text-white'
+                      : 'bg-emerald-400 font-bold text-zinc-950'
+                  }`}
+                >
+                  {displayChar}
+                </span>
+              )
+            }
+            return (
+              <span key={idx} className="text-zinc-500">
+                {ch}
+              </span>
+            )
+          })}
+        </div>
+
+        {isComplete && (
+          <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <span className="flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              Prompt complete! {wpm} WPM · {accuracy}% accuracy
+            </span>
+            <span className="font-mono text-emerald-300">Press Enter for next →</span>
+          </div>
+        )}
+      </div>
+
+      {/* Live Chord Guide */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-zinc-400">Next Chord:</span>
+          {targetChord ? (
+            <>
+              <kbd className="rounded-md bg-emerald-400 px-2 py-0.5 font-mono text-sm font-bold text-zinc-950">
+                {targetChar === ' ' ? 'Space' : targetChar}
+              </kbd>
+              <span className="font-mono text-xs text-zinc-200">
+                {targetChord.instruction}
+              </span>
+            </>
+          ) : (
+            <span className="font-mono text-xs text-zinc-500">Prompt finished</span>
+          )}
+        </div>
+
+        {topWeakKeys.length > 0 && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-zinc-500">Weak keys:</span>
+            {topWeakKeys.map(([ch, count]) => (
+              <span
+                key={ch}
+                className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] text-rose-300"
+              >
+                {ch === ' ' ? '␣' : ch} ({count})
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Visual Corne v4 Keyboard */}
+      <CorneKeyboard
+        preset={preset}
+        activeLayer={activeLayer}
+        onSelectLayer={setActiveLayer}
+        targetChord={targetChord}
+        showFingerZones={showFingerZones}
+      />
+
+      {/* Collapsible Keymap Advisor */}
+      {showAdvisor && (
+        <div className="rounded-xl border border-amber-500/30 bg-zinc-900/70 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-400" />
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Corne v4 Keymap Advisor (Based on Your Vial Config)
+              </h2>
+            </div>
+            <button
+              onClick={() => setPresetId('recommended')}
+              className="rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-500/40 hover:bg-amber-500/30"
+            >
+              Preview Suggested Coding v4
+            </button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {CORNE_IMPROVEMENTS.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-xs"
+              >
+                <div className="font-semibold text-zinc-100">{item.title}</div>
+                <p className="mt-1 text-zinc-400">
+                  <span className="text-rose-400">Issue:</span> {item.problem}
+                </p>
+                <p className="mt-1 text-zinc-300">
+                  <span className="text-emerald-400">Fix:</span> {item.fix}
+                </p>
+                <p className="mt-1 text-zinc-500">{item.impact}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
