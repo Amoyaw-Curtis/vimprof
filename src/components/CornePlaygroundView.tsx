@@ -789,8 +789,8 @@ export function CornePlaygroundView() {
               </h2>
             </div>
             <button
-              onClick={() => setPresetId('recommended')}
-              className="rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-500/40 hover:bg-amber-500/30"
+              onClick={() => selectActivePreset('recommended', false)}
+              className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300"
             >
               Preview Suggested Coding v4
             </button>
