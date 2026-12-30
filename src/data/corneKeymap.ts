@@ -360,9 +360,13 @@ export const RECOMMENDED_CORNE_PRESET: CornePreset = {
   id: 'recommended',
   name: 'Suggested Coding v4',
   description:
-    'Adds ) on L2 thumb, replaces TD(0) with LT(2, Esc) for zero-lag symbols & Vim Esc, and unifies macOS ⌘X/⌘C/⌘V.',
+    'Maps L0 inner keys to - / _ and = / +, replaces TD(0) with LT(2, Esc) for zero-lag symbols & Vim Esc, and unifies macOS ⌘X/⌘C/⌘V.',
   layers: {
     0: patchLayerKeys(LAYER_0_CURRENT, {
+      L_INNER_0: { tap: '-', legend: '-' },
+      L_INNER_1: { tap: '_', legend: '_' },
+      R_INNER_0: { tap: '=', legend: '=' },
+      R_INNER_1: { tap: '+', legend: '+' },
       L_THUMB_0: { tap: 'Escape', hold: 'L2', legend: 'Esc' },
     }),
     1: patchLayerKeys(LAYER_1_CURRENT, {
