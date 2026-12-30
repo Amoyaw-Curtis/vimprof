@@ -25,11 +25,14 @@ export interface CorneLayerDef {
 }
 
 export interface CornePreset {
-  id: CornePresetId
+  id: string
   name: string
   description: string
+  isCustom?: boolean
   layers: Record<CorneLayerId, CorneLayerDef>
 }
+
+export const CORNE_LAYER_IDS: CorneLayerId[] = [0, 1, 2, 3, 4, 5]
 
 export interface CharChord {
   char: string
@@ -418,14 +421,38 @@ export const CORNE_IMPROVEMENTS: CorneImprovement[] = [
   },
 ]
 
+export function clonePreset(
+  source: CornePreset,
+  overrides: { id: string; name: string; description?: string },
+): CornePreset {
+  const layers = {} as Record<CorneLayerId, CorneLayerDef>
+  for (const layerId of CORNE_LAYER_IDS) {
+    const srcLayer = source.layers[layerId]
+    layers[layerId] = {
+      ...srcLayer,
+      keys: srcLayer.keys.map((k) => ({ ...k })),
+    }
+  }
+  return {
+    id: overrides.id,
+    name: overrides.name,
+    description: overrides.description ?? source.description,
+    isCustom: true,
+    layers,
+  }
+}
+
 function keyLabel(key: CorneKeyDef): string {
   return key.legend ?? key.tap
 }
 
+function isShiftKey(key: CorneKeyDef): boolean {
+  const shiftRe = /^(L|R)?Sft$|^Shift$/i
+  return Boolean((key.hold && shiftRe.test(key.hold)) || shiftRe.test(key.tap))
+}
+
 export function findCharChord(char: string, preset: CornePreset): CharChord | null {
   const l0 = preset.layers[0]
-  const l2 = preset.layers[2]
-  const l3 = preset.layers[3]
 
   // 1. Layer 0 direct tap (prefer Right Thumb for Backspace)
   const l0Direct =
@@ -448,8 +475,19 @@ export function findCharChord(char: string, preset: CornePreset): CharChord | nu
     (k) => k.shiftTap === char || (k.tap.length === 1 && k.tap.toUpperCase() === char && k.tap !== char),
   )
   if (l0Shift) {
-    const shiftKeyId = l0Shift.hand === 'left' ? 'R_R1_C1' : 'L_R1_C4'
-    const shiftLabel = l0Shift.hand === 'left' ? 'N (RSft)' : 'T (LSft)'
+    const oppositeHand = l0Shift.hand === 'left' ? 'right' : 'left'
+    const shiftKey =
+      l0.keys.find((k) => k.hand === oppositeHand && k.row === 1 && isShiftKey(k)) ??
+      l0.keys.find((k) => k.hand === oppositeHand && isShiftKey(k)) ??
+      l0.keys.find((k) => isShiftKey(k))
+    const shiftKeyId = shiftKey?.id ?? (l0Shift.hand === 'left' ? 'R_R1_C1' : 'L_R1_C4')
+    const shiftLabel = shiftKey
+      ? shiftKey.hold
+        ? `${keyLabel(shiftKey)} (${shiftKey.hold})`
+        : keyLabel(shiftKey)
+      : l0Shift.hand === 'left'
+        ? 'N (RSft)'
+        : 'T (LSft)'
     return {
       char,
       layer: 0,
@@ -459,28 +497,30 @@ export function findCharChord(char: string, preset: CornePreset): CharChord | nu
     }
   }
 
-  // 3. Layer 3 direct tap (numbers & unshifted brackets/operators)
-  const l3Direct = l3.keys.find((k) => k.tap === char)
-  if (l3Direct) {
-    return {
-      char,
-      layer: 3,
-      tapKeyId: l3Direct.id,
-      holdKeyIds: ['R_THUMB_1'],
-      instruction: `Hold R-Thumb Bksp (L3) + Tap ${keyLabel(l3Direct)}`,
-    }
-  }
+  // 3. Secondary layers (check L3 numbers/brackets and L2 symbols first, then L1/L4/L5)
+  const secondaryLayers: CorneLayerId[] = [3, 2, 1, 4, 5]
+  for (const layerId of secondaryLayers) {
+    const layerKey = preset.layers[layerId].keys.find((k) => k.tap === char)
+    if (!layerKey) continue
 
-  // 4. Layer 2 direct tap (coding symbols)
-  const l2Direct = l2.keys.find((k) => k.tap === char)
-  if (l2Direct) {
-    const l2Trigger = preset.id === 'recommended' ? 'L-Thumb Esc (L2)' : 'L-Thumb TD(0) (L2)'
+    const triggerTag = `L${layerId}`
+    const triggerKey =
+      l0.keys.find(
+        (k) => k.hold === triggerTag || k.tap === triggerTag || k.hold === `MO(${layerId})`,
+      ) ??
+      (layerId === 3
+        ? l0.keys.find((k) => k.id === 'R_THUMB_1')
+        : layerId === 2
+          ? l0.keys.find((k) => k.id === 'L_THUMB_0')
+          : undefined)
+
+    const triggerLabel = triggerKey ? `${keyLabel(triggerKey)} (${triggerTag})` : triggerTag
     return {
       char,
-      layer: 2,
-      tapKeyId: l2Direct.id,
-      holdKeyIds: ['L_THUMB_0'],
-      instruction: `Hold ${l2Trigger} + Tap ${keyLabel(l2Direct)}`,
+      layer: layerId,
+      tapKeyId: layerKey.id,
+      holdKeyIds: triggerKey ? [triggerKey.id] : [],
+      instruction: `Hold ${triggerLabel} + Tap ${keyLabel(layerKey)}`,
     }
   }
 
