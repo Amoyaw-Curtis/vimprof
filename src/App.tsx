@@ -52,9 +52,11 @@ export function App() {
               onClick={() => setActiveTab('path')}
               className="flex items-center gap-2 font-mono text-base font-bold tracking-tight text-zinc-100"
             >
-              <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-400 ring-1 ring-emerald-500/40">
-                :vp
-              </span>
+              <img
+                src="/favicon.png"
+                alt="VimProf logo"
+                className="h-6 w-6 rounded-md"
+              />
               VimProf
             </button>
 
