@@ -2,27 +2,41 @@ import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   CheckCircle2,
+  Download,
   Flame,
   Keyboard,
   Lightbulb,
+  Pencil,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Target,
 } from 'lucide-react'
 import { CORNE_DRILLS } from '../data/corneDrills'
 import {
+  clonePreset,
   CORNE_IMPROVEMENTS,
   CORNE_PRESETS,
+  CorneKeyDef,
   CorneLayerId,
-  CornePresetId,
+  CornePreset,
   findCharChord,
 } from '../data/corneKeymap'
+import {
+  exportCornePresetJson,
+  loadActiveCornePresetId,
+  loadCustomCornePresets,
+  saveActiveCornePresetId,
+  saveCustomCornePresets,
+  updatePresetKey,
+} from '../utils/corneConfig'
 import {
   applyBackspace,
   applyKeystroke,
   hasUncorrectedMistake,
   isPromptComplete,
 } from '../utils/corneTyping'
+import { CorneConfigModal } from './CorneConfigModal'
 import { CorneKeyboard } from './CorneKeyboard'
 
 const CORNE_STORAGE_KEY = 'vimprof_corne_progress_v1'
@@ -51,7 +65,8 @@ function loadCorneStats(): CorneStats {
 }
 
 export function CornePlaygroundView() {
-  const [presetId, setPresetId] = useState<CornePresetId>('current')
+  const [customPresets, setCustomPresets] = useState<CornePreset[]>(() => loadCustomCornePresets())
+  const [presetId, setPresetId] = useState<string>(() => loadActiveCornePresetId())
   const [drillId, setDrillId] = useState<string>(CORNE_DRILLS[0].id)
   const [promptIndex, setPromptIndex] = useState(0)
   const [customWeakPrompt, setCustomWeakPrompt] = useState<string | null>(null)
@@ -67,11 +82,68 @@ export function CornePlaygroundView() {
   const [autoSwitchLayer, setAutoSwitchLayer] = useState(true)
   const [showFingerZones, setShowFingerZones] = useState(true)
   const [showAdvisor, setShowAdvisor] = useState(false)
+  const [showConfigModal, setShowConfigModal] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const [selectedKeyId, setSelectedKeyId] = useState<string | null>(null)
   const [stats, setStats] = useState<CorneStats>(() => loadCorneStats())
   const backspaceMode = stats.backspaceMode ?? false
 
   const captureRef = useRef<HTMLDivElement>(null)
-  const preset = CORNE_PRESETS[presetId]
+  const builtInPresets = useMemo(() => Object.values(CORNE_PRESETS), [])
+  const allPresets = useMemo(
+    () => [...builtInPresets, ...customPresets],
+    [builtInPresets, customPresets],
+  )
+  const preset = allPresets.find((p) => p.id === presetId) ?? CORNE_PRESETS.current
+  const selectedKey: CorneKeyDef | null = useMemo(() => {
+    if (!editMode || !selectedKeyId) return null
+    return preset.layers[activeLayer].keys.find((k) => k.id === selectedKeyId) ?? null
+  }, [editMode, selectedKeyId, preset, activeLayer])
+
+  const selectActivePreset = (id: string, enterEdit = false) => {
+    setPresetId(id)
+    saveActiveCornePresetId(id)
+    setEditMode(enterEdit)
+    if (!enterEdit) setSelectedKeyId(null)
+  }
+
+  const updateCustomPresetsList = (next: CornePreset[]) => {
+    setCustomPresets(next)
+    saveCustomCornePresets(next)
+  }
+
+  const handleCreateCustomPreset = (name: string, templateId: string) => {
+    const template = allPresets.find((p) => p.id === templateId) ?? CORNE_PRESETS.current
+    const created = clonePreset(template, {
+      id: `custom-${Date.now().toString(36)}`,
+      name,
+      description: `Custom keymap based on ${template.name}.`,
+    })
+    updateCustomPresetsList([...customPresets, created])
+    selectActivePreset(created.id, true)
+    setShowConfigModal(false)
+  }
+
+  const handleImportCustomPreset = (imported: CornePreset) => {
+    updateCustomPresetsList([...customPresets, imported])
+    selectActivePreset(imported.id, false)
+  }
+
+  const handleDeleteCustomPreset = (id: string) => {
+    const next = customPresets.filter((p) => p.id !== id)
+    updateCustomPresetsList(next)
+    if (preset.id === id) {
+      selectActivePreset('current', false)
+    }
+  }
+
+  const handlePatchSelectedKey = (
+    patch: Partial<Pick<CorneKeyDef, 'tap' | 'shiftTap' | 'hold' | 'legend' | 'shiftLegend'>>,
+  ) => {
+    if (!preset.isCustom || !selectedKeyId) return
+    const updated = updatePresetKey(preset, activeLayer, selectedKeyId, patch)
+    updateCustomPresetsList(customPresets.map((p) => (p.id === preset.id ? updated : p)))
+  }
   const currentDrill = CORNE_DRILLS.find((d) => d.id === drillId) ?? CORNE_DRILLS[0]
   const promptText = customWeakPrompt ?? currentDrill.prompts[promptIndex] ?? currentDrill.prompts[0]
   const cursor = typedChars.length
@@ -245,21 +317,46 @@ export function CornePlaygroundView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
-            {(['current', 'recommended'] as CornePresetId[]).map((id) => (
+          <div className="flex flex-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+            {allPresets.map((p) => (
               <button
-                key={id}
-                onClick={() => setPresetId(id)}
+                key={p.id}
+                onClick={() => selectActivePreset(p.id, false)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  presetId === id
+                  preset.id === p.id
                     ? 'bg-emerald-400 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                {CORNE_PRESETS[id].name}
+                {p.name}
               </button>
             ))}
           </div>
+
+          <button
+            onClick={() => setShowConfigModal(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300 hover:border-zinc-700"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Custom Configs
+          </button>
+
+          {preset.isCustom && (
+            <button
+              onClick={() => {
+                setEditMode((v) => !v)
+                setSelectedKeyId(null)
+              }}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                editMode
+                  ? 'border-violet-400 bg-violet-400 text-zinc-950'
+                  : 'border-violet-500/40 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
+              }`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {editMode ? 'Editing Keys' : 'Edit Keys'}
+            </button>
+          )}
 
           <button
             onClick={() => {
@@ -520,6 +617,142 @@ export function CornePlaygroundView() {
         )}
       </div>
 
+      {/* Key Editor Panel (when editing a custom config) */}
+      {editMode && preset.isCustom && (
+        <div className="rounded-xl border border-violet-500/40 bg-zinc-900/80 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs">
+              <span className="font-semibold text-violet-200">
+                {selectedKey
+                  ? `Editing ${selectedKey.id} (${selectedKey.finger} · L${activeLayer})`
+                  : `Key Editor (L${activeLayer}) — click any key on the keyboard below`}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const blob = new Blob([exportCornePresetJson(preset)], { type: 'application/json' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `${preset.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'corne'}.corne.json`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}
+                className="flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700"
+              >
+                <Download className="h-3 w-3" />
+                Export JSON
+              </button>
+              <button
+                onClick={() => {
+                  setEditMode(false)
+                  setSelectedKeyId(null)
+                }}
+                className="rounded-md bg-violet-400 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-violet-300"
+              >
+                Done Editing
+              </button>
+            </div>
+          </div>
+
+          {selectedKey && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <label className="block text-[11px] text-zinc-400">
+                  Tap Value
+                  <input
+                    type="text"
+                    value={selectedKey.tap}
+                    onChange={(e) =>
+                      handlePatchSelectedKey({
+                        tap: e.target.value,
+                        legend: e.target.value,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-violet-400 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-[11px] text-zinc-400">
+                  Shift Tap
+                  <input
+                    type="text"
+                    value={selectedKey.shiftTap ?? ''}
+                    onChange={(e) =>
+                      handlePatchSelectedKey({
+                        shiftTap: e.target.value || undefined,
+                        shiftLegend: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="Optional"
+                    className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-violet-400 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-[11px] text-zinc-400">
+                  Hold / Layer
+                  <input
+                    type="text"
+                    value={selectedKey.hold ?? ''}
+                    onChange={(e) =>
+                      handlePatchSelectedKey({
+                        hold: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="e.g. LSft, L1"
+                    className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-violet-400 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-[11px] text-zinc-400">
+                  Legend
+                  <input
+                    type="text"
+                    value={selectedKey.legend ?? ''}
+                    onChange={(e) =>
+                      handlePatchSelectedKey({
+                        legend: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="Display label"
+                    className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-violet-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-zinc-500">Quick Tap:</span>
+                {[
+                  { label: 'Space', tap: ' ', legend: 'Space' },
+                  { label: 'Enter', tap: '\n', legend: 'Enter' },
+                  { label: 'Tab', tap: '\t', legend: 'Tab' },
+                  { label: 'Bksp', tap: 'Backspace', legend: 'Bksp' },
+                  { label: 'Esc', tap: 'Escape', legend: 'Esc' },
+                  { label: '▽', tap: '▽', legend: '▽' },
+                  { label: 'Clear', tap: '', legend: '' },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => handlePatchSelectedKey({ tap: item.tap, legend: item.legend })}
+                    className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 font-mono text-zinc-300 hover:bg-zinc-700"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <span className="ml-2 text-zinc-500">Quick Hold:</span>
+                {['LSft', 'RSft', 'LCtl', 'LAlt', 'LGui', 'L1', 'L2', 'L3', 'L4', 'L5'].map((h) => (
+                  <button
+                    key={h}
+                    onClick={() => handlePatchSelectedKey({ hold: h })}
+                    className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 font-mono text-zinc-300 hover:bg-zinc-700"
+                  >
+                    {h}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Visual Corne v4 Keyboard */}
       <CorneKeyboard
         preset={preset}
@@ -527,7 +760,23 @@ export function CornePlaygroundView() {
         onSelectLayer={setActiveLayer}
         targetChord={targetChord}
         showFingerZones={showFingerZones}
+        editMode={editMode && Boolean(preset.isCustom)}
+        selectedKeyId={selectedKeyId}
+        onSelectKey={(k) => setSelectedKeyId(k.id)}
       />
+
+      {showConfigModal && (
+        <CorneConfigModal
+          builtInPresets={builtInPresets}
+          customPresets={customPresets}
+          activePresetId={preset.id}
+          onClose={() => setShowConfigModal(false)}
+          onSelectPreset={selectActivePreset}
+          onCreatePreset={handleCreateCustomPreset}
+          onImportPreset={handleImportCustomPreset}
+          onDeletePreset={handleDeleteCustomPreset}
+        />
+      )}
 
       {/* Collapsible Keymap Advisor */}
       {showAdvisor && (

@@ -12,6 +12,9 @@ interface CorneKeyboardProps {
   onSelectLayer: (layer: CorneLayerId) => void
   targetChord: CharChord | null
   showFingerZones: boolean
+  editMode?: boolean
+  selectedKeyId?: string | null
+  onSelectKey?: (key: CorneKeyDef) => void
 }
 
 const LAYER_IDS: CorneLayerId[] = [0, 1, 2, 3, 4, 5]
@@ -56,6 +59,9 @@ interface KeyCapProps {
   isHoldTarget: boolean
   showFingerZones: boolean
   isThumb?: boolean
+  editMode?: boolean
+  isSelected?: boolean
+  onSelectKey?: (key: CorneKeyDef) => void
 }
 
 function KeyCap({
@@ -64,6 +70,9 @@ function KeyCap({
   isHoldTarget,
   showFingerZones,
   isThumb = false,
+  editMode = false,
+  isSelected = false,
+  onSelectKey,
 }: KeyCapProps) {
   const tapLabel = formatKeyTap(keyDef)
   const isTransparent = tapLabel === '▽'
@@ -76,20 +85,26 @@ function KeyCap({
   } else if (isEmpty) {
     stateClass = 'border-zinc-800/40 bg-zinc-950/30 text-zinc-700'
   }
-  if (isHoldTarget) {
+  if (editMode) {
+    stateClass += ' cursor-pointer hover:border-violet-400/70'
+  }
+  if (isSelected) {
+    stateClass =
+      'cursor-pointer border-violet-300 bg-violet-500/25 text-violet-100 ring-2 ring-violet-400'
+  } else if (isHoldTarget) {
     stateClass =
       'border-amber-300 bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
-  }
-  if (isTapTarget) {
+  } else if (isTapTarget) {
     stateClass =
       'border-emerald-300 bg-emerald-400 text-zinc-950 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
   }
 
   return (
     <div
+      onClick={editMode && onSelectKey ? () => onSelectKey(keyDef) : undefined}
       className={`relative flex select-none flex-col items-center justify-center rounded-lg border transition-all ${
         isThumb ? 'h-12 w-13 sm:h-13 sm:w-14' : 'h-11 w-11 sm:h-12 sm:w-12'
-      } ${stateClass} ${showFingerZones && !isTapTarget && !isHoldTarget ? FINGER_BORDER[keyDef.finger] : ''}`}
+      } ${stateClass} ${showFingerZones && !isTapTarget && !isHoldTarget && !isSelected ? FINGER_BORDER[keyDef.finger] : ''}`}
       title={`${keyDef.id} (${keyDef.finger})`}
     >
       {keyDef.shiftLegend && (
@@ -128,10 +143,13 @@ export function CorneKeyboard({
   onSelectLayer,
   targetChord,
   showFingerZones,
+  editMode = false,
+  selectedKeyId = null,
+  onSelectKey,
 }: CorneKeyboardProps) {
   const layer = preset.layers[activeLayer]
-  const tapKeyId = targetChord?.tapKeyId
-  const holdKeyIds = new Set(targetChord?.holdKeyIds ?? [])
+  const tapKeyId = editMode ? undefined : targetChord?.tapKeyId
+  const holdKeyIds = new Set(editMode ? [] : (targetChord?.holdKeyIds ?? []))
 
   const getKey = (id: string) => layer.keys.find((k) => k.id === id)!
 
@@ -181,6 +199,9 @@ export function CorneKeyboard({
                         isTapTarget={tapKeyId === k.id}
                         isHoldTarget={holdKeyIds.has(k.id)}
                         showFingerZones={showFingerZones}
+                        editMode={editMode}
+                        isSelected={selectedKeyId === k.id}
+                        onSelectKey={onSelectKey}
                       />
                     )
                   })}
@@ -197,6 +218,9 @@ export function CorneKeyboard({
                       isTapTarget={tapKeyId === k.id}
                       isHoldTarget={holdKeyIds.has(k.id)}
                       showFingerZones={showFingerZones}
+                      editMode={editMode}
+                      isSelected={selectedKeyId === k.id}
+                      onSelectKey={onSelectKey}
                     />
                   )
                 })}
@@ -216,6 +240,9 @@ export function CorneKeyboard({
                       isHoldTarget={holdKeyIds.has(k.id)}
                       showFingerZones={showFingerZones}
                       isThumb
+                      editMode={editMode}
+                      isSelected={selectedKeyId === k.id}
+                      onSelectKey={onSelectKey}
                     />
                   </div>
                 )
@@ -237,6 +264,9 @@ export function CorneKeyboard({
                       isTapTarget={tapKeyId === k.id}
                       isHoldTarget={holdKeyIds.has(k.id)}
                       showFingerZones={showFingerZones}
+                      editMode={editMode}
+                      isSelected={selectedKeyId === k.id}
+                      onSelectKey={onSelectKey}
                     />
                   )
                 })}
@@ -255,6 +285,9 @@ export function CorneKeyboard({
                         isTapTarget={tapKeyId === k.id}
                         isHoldTarget={holdKeyIds.has(k.id)}
                         showFingerZones={showFingerZones}
+                        editMode={editMode}
+                        isSelected={selectedKeyId === k.id}
+                        onSelectKey={onSelectKey}
                       />
                     )
                   })}
@@ -275,6 +308,9 @@ export function CorneKeyboard({
                       isHoldTarget={holdKeyIds.has(k.id)}
                       showFingerZones={showFingerZones}
                       isThumb
+                      editMode={editMode}
+                      isSelected={selectedKeyId === k.id}
+                      onSelectKey={onSelectKey}
                     />
                   </div>
                 )
