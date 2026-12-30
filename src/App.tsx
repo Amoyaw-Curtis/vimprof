@@ -13,11 +13,83 @@ import { CornePlaygroundView } from './components/CornePlaygroundView'
 
 type ActiveTab = 'path' | 'labs' | 'speedrun' | 'sandbox' | 'corne' | 'cheatsheet'
 
+const VALID_TABS: readonly ActiveTab[] = [
+  'path',
+  'labs',
+  'speedrun',
+  'sandbox',
+  'corne',
+  'cheatsheet',
+]
+const ACTIVE_TAB_STORAGE_KEY = 'vimprof_active_tab_v1'
+const ACTIVE_LAB_STORAGE_KEY = 'vimprof_active_lab_v1'
+
+function parseHashState(): { tab?: ActiveTab; labId?: string } {
+  const raw = window.location.hash.replace(/^#/, '')
+  if (!raw) return {}
+  const [tabPart, labPart] = raw.split('/')
+  const tab = VALID_TABS.includes(tabPart as ActiveTab) ? (tabPart as ActiveTab) : undefined
+  const labId =
+    labPart && VIM_LABS.some((l) => l.id === labPart) ? labPart : undefined
+  return { tab, labId }
+}
+
+function loadInitialTab(): ActiveTab {
+  const { tab: hashTab } = parseHashState()
+  if (hashTab) return hashTab
+  try {
+    const saved = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY)
+    if (saved && VALID_TABS.includes(saved as ActiveTab)) {
+      return saved as ActiveTab
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'path'
+}
+
+function loadInitialLabId(): string {
+  const { labId: hashLab } = parseHashState()
+  if (hashLab) return hashLab
+  try {
+    const saved = localStorage.getItem(ACTIVE_LAB_STORAGE_KEY)
+    if (saved && VIM_LABS.some((l) => l.id === saved)) {
+      return saved
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return VIM_LABS[0].id
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('path')
-  const [activeLabId, setActiveLabId] = useState<string>(VIM_LABS[0].id)
+  const [activeTab, setActiveTab] = useState<ActiveTab>(loadInitialTab)
+  const [activeLabId, setActiveLabId] = useState<string>(loadInitialLabId)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const { progress, markLabComplete, toggleBookmark } = useProgress()
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, activeTab)
+      localStorage.setItem(ACTIVE_LAB_STORAGE_KEY, activeLabId)
+    } catch {
+      // Ignore storage errors
+    }
+    const nextHash = activeTab === 'labs' ? `#labs/${activeLabId}` : `#${activeTab}`
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash)
+    }
+  }, [activeTab, activeLabId])
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const { tab, labId } = parseHashState()
+      if (tab) setActiveTab(tab)
+      if (labId) setActiveLabId(labId)
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
