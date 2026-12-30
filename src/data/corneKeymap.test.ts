@@ -72,15 +72,31 @@ describe('Corne v4 keymap & drills', () => {
       expect(rparen?.layer).toBe(2)
       expect(rparen?.tapKeyId).toBe('L_THUMB_1')
 
-      const plus = findCharChord('+', preset)
-      expect(plus?.layer).toBe(2)
-      expect(plus?.tapKeyId).toBe('L_R0_C5')
-
       expect(preset.layers[2].keys.find((k) => k.id === 'L_R1_C5')?.tap).toBe('_')
 
       const bksp = findCharChord('Backspace', preset)
       expect(bksp?.layer).toBe(0)
       expect(bksp?.tapKeyId).toBe('R_THUMB_1')
     }
+
+    const plusCurrent = findCharChord('+', CURRENT_CORNE_PRESET)
+    expect(plusCurrent?.layer).toBe(2)
+    expect(plusCurrent?.tapKeyId).toBe('L_R0_C5')
+  })
+
+  it('applies all Keymap Advisor suggestions on Suggested Coding v4', () => {
+    expect(findCharChord('-', RECOMMENDED_CORNE_PRESET)?.tapKeyId).toBe('L_INNER_0')
+    expect(findCharChord('_', RECOMMENDED_CORNE_PRESET)?.tapKeyId).toBe('L_INNER_1')
+    expect(findCharChord('=', RECOMMENDED_CORNE_PRESET)?.tapKeyId).toBe('R_INNER_0')
+    expect(findCharChord('+', RECOMMENDED_CORNE_PRESET)?.tapKeyId).toBe('R_INNER_1')
+
+    const l0Thumb0 = RECOMMENDED_CORNE_PRESET.layers[0].keys.find((k) => k.id === 'L_THUMB_0')
+    expect(l0Thumb0?.tap).toBe('Escape')
+    expect(l0Thumb0?.hold).toBe('L2')
+
+    const l1 = RECOMMENDED_CORNE_PRESET.layers[1].keys
+    expect(l1.find((k) => k.id === 'R_R0_C2')?.tap).toBe('⌘X')
+    expect(l1.find((k) => k.id === 'R_R0_C3')?.tap).toBe('⌘C')
+    expect(l1.find((k) => k.id === 'R_R0_C4')?.tap).toBe('⌘V')
   })
 })
