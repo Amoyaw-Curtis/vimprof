@@ -159,11 +159,16 @@ export function CornePlaygroundView() {
     return findCharChord(targetChar, preset)
   }, [backspaceMode, hasMistake, targetChar, preset])
 
+  const prevAutoSwitchKeyRef = useRef<string>('')
+  const autoSwitchKey = `${autoSwitchLayer}|${promptText}|${cursor}|${backspaceMode && hasMistake}`
+
   useEffect(() => {
+    if (prevAutoSwitchKeyRef.current === autoSwitchKey) return
+    prevAutoSwitchKeyRef.current = autoSwitchKey
     if (autoSwitchLayer && targetChord) {
       setActiveLayer(targetChord.layer)
     }
-  }, [autoSwitchLayer, targetChord])
+  }, [autoSwitchKey, autoSwitchLayer, targetChord])
 
   useEffect(() => {
     if (!startTime || isComplete) return
