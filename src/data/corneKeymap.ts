@@ -1,4 +1,4 @@
-export type CornePresetId = 'current' | 'recommended'
+export type CornePresetId = 'current' | 'recommended' | 'qwerty'
 export type CorneLayerId = 0 | 1 | 2 | 3 | 4 | 5
 export type FingerZone = 'pinky' | 'ring' | 'middle' | 'index' | 'thumb'
 
@@ -385,9 +385,98 @@ export const RECOMMENDED_CORNE_PRESET: CornePreset = {
   },
 }
 
+export const QWERTY_CORNE_PRESET: CornePreset = {
+  id: 'qwerty',
+  name: 'Standard QWERTY',
+  description:
+    '46-key Corne v4 with QWERTY base, bilateral home-row mods (A/S/D/F & J/K/L/;), and coding symbol/number layers.',
+  layers: {
+    0: buildLayer(
+      0,
+      'Base (QWERTY)',
+      'L0 Base',
+      'Default Layer',
+      {
+        main: [
+          [
+            { tap: 'Escape', shiftTap: '~', legend: 'Esc', shiftLegend: '~' },
+            T('q'),
+            T('w'),
+            T('e'),
+            T('r'),
+            T('t'),
+          ],
+          [
+            { tap: '\t', legend: 'Tab' },
+            { tap: 'a', hold: 'LGui' },
+            { tap: 's', hold: 'LAlt' },
+            { tap: 'd', hold: 'LCtl' },
+            { tap: 'f', hold: 'LSft' },
+            T('g'),
+          ],
+          [
+            { tap: 'Backspace', hold: 'LSft', legend: 'Bksp' },
+            T('z'),
+            T('x'),
+            T('c'),
+            T('v'),
+            T('b'),
+          ],
+        ],
+        inner: [T('-'), T('_')],
+        thumbs: [
+          { tap: 'Escape', hold: 'L2', legend: 'Esc' },
+          { tap: ' ', hold: 'L1', legend: 'Space' },
+          { tap: '\n', hold: 'LAlt', legend: 'Enter' },
+        ],
+      },
+      {
+        main: [
+          [
+            T('y'),
+            T('u'),
+            T('i'),
+            T('o'),
+            T('p'),
+            { tap: '`', shiftTap: '~', hold: 'LSft', legend: '`', shiftLegend: '~' },
+          ],
+          [
+            T('h'),
+            { tap: 'j', hold: 'RSft' },
+            { tap: 'k', hold: 'RCtl' },
+            { tap: 'l', hold: 'LAlt' },
+            { tap: ';', shiftTap: ':', hold: 'LGui', legend: ';', shiftLegend: ':' },
+            { tap: "'", shiftTap: '"', legend: "'", shiftLegend: '"' },
+          ],
+          [
+            T('n'),
+            T('m'),
+            { tap: ',', shiftTap: '<', legend: ',', shiftLegend: '<' },
+            { tap: '.', shiftTap: '>', hold: 'RAlt', legend: '.', shiftLegend: '>' },
+            { tap: '/', shiftTap: '?', legend: '/', shiftLegend: '?' },
+            EMPTY,
+          ],
+        ],
+        inner: [T('='), T('+')],
+        thumbs: [
+          { tap: '\n', legend: 'Enter' },
+          { tap: 'Backspace', hold: 'L3', legend: 'Bksp' },
+          { tap: 'Delete', hold: 'L5', legend: 'Del' },
+        ],
+      },
+    ),
+    1: RECOMMENDED_CORNE_PRESET.layers[1],
+    2: RECOMMENDED_CORNE_PRESET.layers[2],
+    3: RECOMMENDED_CORNE_PRESET.layers[3],
+    4: RECOMMENDED_CORNE_PRESET.layers[4],
+    5: RECOMMENDED_CORNE_PRESET.layers[5],
+  },
+}
+
 export const CORNE_PRESETS: Record<CornePresetId, CornePreset> = {
   current: CURRENT_CORNE_PRESET,
   recommended: RECOMMENDED_CORNE_PRESET,
+  qwerty: QWERTY_CORNE_PRESET,
 }
 
 export const CORNE_IMPROVEMENTS: CorneImprovement[] = [
@@ -529,4 +618,94 @@ export function findCharChord(char: string, preset: CornePreset): CharChord | nu
   }
 
   return null
+}
+
+export function analyzeCornePreset(
+  preset: CornePreset,
+  drills: Array<{ prompts: string[] }> = [],
+): CorneImprovement[] {
+  if (preset.id === 'current') {
+    return CORNE_IMPROVEMENTS
+  }
+
+  const findings: CorneImprovement[] = []
+  const l0 = preset.layers[0]
+
+  // 1. Check for unmapped drill characters
+  const missingChars: string[] = []
+  const seen = new Set<string>()
+  for (const drill of drills) {
+    for (const prompt of drill.prompts) {
+      for (const ch of prompt) {
+        if (seen.has(ch)) continue
+        seen.add(ch)
+        if (!findCharChord(ch, preset)) {
+          missingChars.push(ch === ' ' ? 'Space' : ch)
+        }
+      }
+    }
+  }
+  if (missingChars.length > 0) {
+    const preview = missingChars.slice(0, 10).join(', ')
+    const extra = missingChars.length > 10 ? ` (+${missingChars.length - 10} more)` : ''
+    findings.push({
+      id: 'unmapped-drill-chars',
+      title: `${missingChars.length} Drill Character(s) Unmapped`,
+      problem: `These characters are missing from your active keymap: ${preview}${extra}.`,
+      fix: 'Use Edit Keys to bind them on Layer 0, Layer 2 (Symbols), or Layer 3 (Numbers).',
+      impact: 'Ensures every coding drill prompt highlights the exact chord on your keyboard.',
+    })
+  }
+
+  // 2. Check bilateral home-row Shift
+  const hasLeftShift = l0.keys.some((k) => k.hand === 'left' && k.row === 1 && isShiftKey(k))
+  const hasRightShift = l0.keys.some((k) => k.hand === 'right' && k.row === 1 && isShiftKey(k))
+  if (!hasLeftShift || !hasRightShift) {
+    findings.push({
+      id: 'missing-homerow-shift',
+      title: 'Add Bilateral Home-Row Shift',
+      problem: 'One or both halves lack a home-row Shift (`LSft` / `RSft`) on Layer 0 row 1.',
+      fix: 'Bind `LSft` on a left home-row key and `RSft` on a right home-row key.',
+      impact: 'Enables opposite-hand Shift chords without pinky strain.',
+    })
+  }
+
+  // 3. Check thumb Escape
+  const hasThumbEsc = l0.keys.some((k) => k.section === 'thumb' && k.tap === 'Escape')
+  if (!hasThumbEsc) {
+    findings.push({
+      id: 'thumb-escape',
+      title: 'Put `Esc` on a Thumb Key',
+      problem: '`Escape` is not bound to any Layer 0 thumb key.',
+      fix: 'Bind `Escape` (e.g. `LT(2, Esc)`) to a thumb key for instant Vim mode-switching.',
+      impact: 'Eliminates top-corner pinky reaches when exiting Insert mode.',
+    })
+  }
+
+  // 4. Check Layer 0 coding operators (-, _, =, +)
+  const ops = ['-', '_', '=', '+']
+  const missingOps = ops.filter((op) => !l0.keys.some((k) => k.tap === op || k.shiftTap === op))
+  if (missingOps.length > 0) {
+    findings.push({
+      id: 'l0-coding-operators',
+      title: 'Bind `- / _` and `= / +` on Layer 0',
+      problem: `Operators (${missingOps.join(' ')}) require a layer hold on Layer 0.`,
+      fix: 'Map `-`, `_`, `=`, `+` to your inner Corne v4 keys on Layer 0.',
+      impact: 'Speeds up frequent coding operators like `=>`, `->`, `!==`, and `:=`.',
+    })
+  }
+
+  if (findings.length === 0) {
+    return [
+      {
+        id: 'preset-optimized',
+        title: 'Keymap looks well-optimized for Vim & coding!',
+        problem: 'All drill characters are mapped, bilateral home-row Shift is active, and thumb Esc + operators are on Layer 0.',
+        fix: 'No changes needed — focus on building muscle memory in the drills.',
+        impact: 'Zero-lag symbol chords and comfortable Vim mode-switching.',
+      },
+    ]
+  }
+
+  return findings
 }
