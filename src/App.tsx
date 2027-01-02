@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Columns2, Compass, Keyboard, Search, Terminal, Timer } from 'lucide-react'
+import { BookOpen, Columns2, Compass, Database, Keyboard, Search, Terminal, Timer } from 'lucide-react'
 import { VIM_LABS } from './data/labs'
 import { VIM_TIPS } from './data/tips'
 import { useProgress } from './hooks/useProgress'
@@ -10,6 +10,7 @@ import { CheatSheetView } from './components/CheatSheetView'
 import { MultiFileSandbox } from './components/MultiFileSandbox'
 import { SpeedRunView } from './components/SpeedRunView'
 import { CornePlaygroundView } from './components/CornePlaygroundView'
+import { DataBackupModal } from './components/DataBackupModal'
 
 type ActiveTab = 'path' | 'labs' | 'speedrun' | 'sandbox' | 'corne' | 'cheatsheet'
 
@@ -66,6 +67,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(loadInitialTab)
   const [activeLabId, setActiveLabId] = useState<string>(loadInitialLabId)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [backupOpen, setBackupOpen] = useState(false)
   const { progress, markLabComplete, toggleBookmark } = useProgress()
 
   useEffect(() => {
@@ -96,6 +98,14 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPaletteOpen((open) => !open)
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key >= '1' && e.key <= '6') {
+        const idx = Number(e.key) - 1
+        if (VALID_TABS[idx]) {
+          e.preventDefault()
+          setActiveTab(VALID_TABS[idx])
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -125,7 +135,7 @@ export function App() {
               className="flex items-center gap-2 font-mono text-base font-bold tracking-tight text-zinc-100"
             >
               <img
-                src="/favicon.png"
+                src="./favicon.png"
                 alt="VimProf logo"
                 className="h-6 w-6 rounded-md"
               />
@@ -135,6 +145,7 @@ export function App() {
             <nav className="flex items-center gap-1">
               <button
                 onClick={() => setActiveTab('path')}
+                title="⌘1"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'path'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -146,6 +157,7 @@ export function App() {
               </button>
               <button
                 onClick={() => setActiveTab('labs')}
+                title="⌘2"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'labs'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -157,6 +169,7 @@ export function App() {
               </button>
               <button
                 onClick={() => setActiveTab('speedrun')}
+                title="⌘3"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'speedrun'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -168,6 +181,7 @@ export function App() {
               </button>
               <button
                 onClick={() => setActiveTab('sandbox')}
+                title="⌘4"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'sandbox'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -179,6 +193,7 @@ export function App() {
               </button>
               <button
                 onClick={() => setActiveTab('corne')}
+                title="⌘5"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'corne'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -190,6 +205,7 @@ export function App() {
               </button>
               <button
                 onClick={() => setActiveTab('cheatsheet')}
+                title="⌘6"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === 'cheatsheet'
                     ? 'bg-zinc-800 text-zinc-100'
@@ -202,16 +218,26 @@ export function App() {
             </nav>
           </div>
 
-          <button
-            onClick={() => setPaletteOpen(true)}
-            className="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
-          >
-            <Search className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Quick Lookup...</span>
-            <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
-              ⌘K
-            </kbd>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setBackupOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+              title="Backup or reset progress"
+            >
+              <Database className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Data</span>
+            </button>
+            <button
+              onClick={() => setPaletteOpen(true)}
+              className="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Quick Lookup...</span>
+              <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                ⌘K
+              </kbd>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -265,6 +291,8 @@ export function App() {
         labs={VIM_LABS}
         onSelectLab={handleSelectLab}
       />
+
+      {backupOpen && <DataBackupModal onClose={() => setBackupOpen(false)} />}
     </div>
   )
 }
