@@ -14,8 +14,8 @@ import {
 } from 'lucide-react'
 import { CORNE_DRILLS } from '../data/corneDrills'
 import {
+  analyzeCornePreset,
   clonePreset,
-  CORNE_IMPROVEMENTS,
   CORNE_PRESETS,
   CorneKeyDef,
   CorneLayerId,
@@ -85,6 +85,8 @@ export function CornePlaygroundView() {
   const [showConfigModal, setShowConfigModal] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [selectedKeyId, setSelectedKeyId] = useState<string | null>(null)
+  const [pressedFeedback, setPressedFeedback] = useState<{ keyId: string; status: 'hit' | 'miss' } | null>(null)
+  const feedbackTimerRef = useRef<number | null>(null)
   const [stats, setStats] = useState<CorneStats>(() => loadCorneStats())
   const backspaceMode = stats.backspaceMode ?? false
 
@@ -176,6 +178,26 @@ export function CornePlaygroundView() {
     return () => window.clearInterval(id)
   }, [startTime, isComplete])
 
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current)
+      }
+    }
+  }, [])
+
+  const triggerPressedFeedback = (charKey: string, status: 'hit' | 'miss') => {
+    const chord = findCharChord(charKey, preset)
+    if (!chord) return
+    setPressedFeedback({ keyId: chord.tapKeyId, status })
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current)
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setPressedFeedback(null)
+    }, 220)
+  }
+
   const persistStats = (next: CorneStats) => {
     setStats(next)
     try {
@@ -245,6 +267,7 @@ export function CornePlaygroundView() {
     if (e.key === 'Backspace') {
       e.preventDefault()
       if (backspaceMode) {
+        triggerPressedFeedback('Backspace', 'hit')
         setTypedChars((prev) => applyBackspace(prev))
         setHadErrorAtCursor(false)
       }
@@ -271,6 +294,7 @@ export function CornePlaygroundView() {
     setTotalTyped((t) => t + 1)
 
     if (result.isCorrect) {
+      triggerPressedFeedback(pressed, 'hit')
       const nextCorrect = correctTyped + 1
       setCorrectTyped(nextCorrect)
       setTypedChars(result.nextTyped)
@@ -287,6 +311,7 @@ export function CornePlaygroundView() {
         })
       }
     } else {
+      triggerPressedFeedback(pressed, 'miss')
       if (result.advanced) {
         setTypedChars(result.nextTyped)
       } else {
@@ -607,17 +632,36 @@ export function CornePlaygroundView() {
           )}
         </div>
 
-        {topWeakKeys.length > 0 && (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-zinc-500">Weak keys:</span>
-            {topWeakKeys.map(([ch, count]) => (
-              <span
-                key={ch}
-                className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] text-rose-300"
-              >
-                {ch === ' ' ? '␣' : ch} ({count})
-              </span>
-            ))}
+        {(topWeakKeys.length > 0 || stats.bestWpm > 0 || stats.completedPrompts > 0) && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {topWeakKeys.length > 0 && (
+              <>
+                <span className="text-zinc-500">Weak keys:</span>
+                {topWeakKeys.map(([ch, count]) => (
+                  <span
+                    key={ch}
+                    className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] text-rose-300"
+                  >
+                    {ch === ' ' ? '␣' : ch} ({count})
+                  </span>
+                ))}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                persistStats({
+                  bestWpm: 0,
+                  completedPrompts: 0,
+                  misses: {},
+                  backspaceMode: stats.backspaceMode,
+                })
+                setCustomWeakPrompt(null)
+              }}
+              className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+            >
+              Reset Stats
+            </button>
           </div>
         )}
       </div>
@@ -768,6 +812,7 @@ export function CornePlaygroundView() {
         editMode={editMode && Boolean(preset.isCustom)}
         selectedKeyId={selectedKeyId}
         onSelectKey={(k) => setSelectedKeyId(k.id)}
+        pressedFeedback={pressedFeedback}
       />
 
       {showConfigModal && (
@@ -790,18 +835,20 @@ export function CornePlaygroundView() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-amber-400" />
               <h2 className="text-sm font-semibold text-zinc-100">
-                Corne v4 Keymap Advisor (Based on Your Vial Config)
+                Keymap Advisor ({preset.name})
               </h2>
             </div>
-            <button
-              onClick={() => selectActivePreset('recommended', false)}
-              className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300"
-            >
-              Preview Suggested Coding v4
-            </button>
+            {preset.id !== 'recommended' && (
+              <button
+                onClick={() => selectActivePreset('recommended', false)}
+                className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300"
+              >
+                Preview Suggested Coding v4
+              </button>
+            )}
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            {CORNE_IMPROVEMENTS.map((item) => (
+            {analyzeCornePreset(preset, CORNE_DRILLS).map((item) => (
               <div
                 key={item.id}
                 className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-xs"

@@ -15,6 +15,7 @@ interface CorneKeyboardProps {
   editMode?: boolean
   selectedKeyId?: string | null
   onSelectKey?: (key: CorneKeyDef) => void
+  pressedFeedback?: { keyId: string; status: 'hit' | 'miss' } | null
 }
 
 const LAYER_IDS: CorneLayerId[] = [0, 1, 2, 3, 4, 5]
@@ -62,6 +63,7 @@ interface KeyCapProps {
   editMode?: boolean
   isSelected?: boolean
   onSelectKey?: (key: CorneKeyDef) => void
+  pressedStatus?: 'hit' | 'miss' | null
 }
 
 function KeyCap({
@@ -73,6 +75,7 @@ function KeyCap({
   editMode = false,
   isSelected = false,
   onSelectKey,
+  pressedStatus = null,
 }: KeyCapProps) {
   const tapLabel = formatKeyTap(keyDef)
   const isTransparent = tapLabel === '▽'
@@ -91,6 +94,10 @@ function KeyCap({
   if (isSelected) {
     stateClass =
       'cursor-pointer border-violet-300 bg-violet-500/25 text-violet-100 ring-2 ring-violet-400'
+  } else if (pressedStatus === 'miss') {
+    stateClass = 'border-rose-400 bg-rose-500/80 text-white scale-95'
+  } else if (pressedStatus === 'hit') {
+    stateClass = 'border-emerald-300 bg-emerald-400 text-zinc-950 ring-2 ring-emerald-300 scale-95'
   } else if (isHoldTarget) {
     stateClass =
       'border-amber-300 bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
@@ -146,6 +153,7 @@ export function CorneKeyboard({
   editMode = false,
   selectedKeyId = null,
   onSelectKey,
+  pressedFeedback = null,
 }: CorneKeyboardProps) {
   const layer = preset.layers[activeLayer]
   const tapKeyId = editMode ? undefined : targetChord?.tapKeyId
@@ -202,6 +210,7 @@ export function CorneKeyboard({
                         editMode={editMode}
                         isSelected={selectedKeyId === k.id}
                         onSelectKey={onSelectKey}
+                        pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                       />
                     )
                   })}
@@ -221,6 +230,7 @@ export function CorneKeyboard({
                       editMode={editMode}
                       isSelected={selectedKeyId === k.id}
                       onSelectKey={onSelectKey}
+                      pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                     />
                   )
                 })}
@@ -243,6 +253,7 @@ export function CorneKeyboard({
                       editMode={editMode}
                       isSelected={selectedKeyId === k.id}
                       onSelectKey={onSelectKey}
+                      pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                     />
                   </div>
                 )
@@ -267,6 +278,7 @@ export function CorneKeyboard({
                       editMode={editMode}
                       isSelected={selectedKeyId === k.id}
                       onSelectKey={onSelectKey}
+                      pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                     />
                   )
                 })}
@@ -288,6 +300,7 @@ export function CorneKeyboard({
                         editMode={editMode}
                         isSelected={selectedKeyId === k.id}
                         onSelectKey={onSelectKey}
+                        pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                       />
                     )
                   })}
@@ -311,6 +324,7 @@ export function CorneKeyboard({
                       editMode={editMode}
                       isSelected={selectedKeyId === k.id}
                       onSelectKey={onSelectKey}
+                      pressedStatus={pressedFeedback?.keyId === k.id ? pressedFeedback.status : null}
                     />
                   </div>
                 )

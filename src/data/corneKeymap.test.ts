@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { CORNE_DRILLS } from './corneDrills'
 import {
+  analyzeCornePreset,
+  clonePreset,
+  CORNE_IMPROVEMENTS,
   CORNE_PRESETS,
   CorneLayerId,
   CURRENT_CORNE_PRESET,
   findCharChord,
+  QWERTY_CORNE_PRESET,
   RECOMMENDED_CORNE_PRESET,
 } from './corneKeymap'
 
@@ -33,8 +37,8 @@ describe('Corne v4 keymap & drills', () => {
     }
   })
 
-  it('resolves every character in every drill prompt on both presets', () => {
-    for (const preset of [CURRENT_CORNE_PRESET, RECOMMENDED_CORNE_PRESET]) {
+  it('resolves every character in every drill prompt on all built-in presets', () => {
+    for (const preset of [CURRENT_CORNE_PRESET, RECOMMENDED_CORNE_PRESET, QWERTY_CORNE_PRESET]) {
       for (const drill of CORNE_DRILLS) {
         for (const prompt of drill.prompts) {
           for (const ch of prompt) {
@@ -98,5 +102,23 @@ describe('Corne v4 keymap & drills', () => {
     expect(l1.find((k) => k.id === 'R_R0_C2')?.tap).toBe('⌘X')
     expect(l1.find((k) => k.id === 'R_R0_C3')?.tap).toBe('⌘C')
     expect(l1.find((k) => k.id === 'R_R0_C4')?.tap).toBe('⌘V')
+  })
+
+  it('analyzes presets dynamically in analyzeCornePreset', () => {
+    expect(analyzeCornePreset(CURRENT_CORNE_PRESET, CORNE_DRILLS)).toEqual(CORNE_IMPROVEMENTS)
+
+    const recFindings = analyzeCornePreset(RECOMMENDED_CORNE_PRESET, CORNE_DRILLS)
+    expect(recFindings).toHaveLength(1)
+    expect(recFindings[0].id).toBe('preset-optimized')
+
+    const stripped = clonePreset(RECOMMENDED_CORNE_PRESET, {
+      id: 'custom-stripped',
+      name: 'Stripped',
+    })
+    stripped.layers[0].keys = stripped.layers[0].keys.map((k) =>
+      k.tap === 'q' ? { ...k, tap: '', legend: '' } : k,
+    )
+    const strippedFindings = analyzeCornePreset(stripped, CORNE_DRILLS)
+    expect(strippedFindings.some((f) => f.id === 'unmapped-drill-chars')).toBe(true)
   })
 })
