@@ -1,6 +1,6 @@
 [package]
 name = "vimprof"
-version = "0.3.0"
+version = "0.4.0"
 description = "VimProf Desktop App"
 authors = ["Amo"]
 edition = "2021"

@@ -2,6 +2,8 @@
 
 Interactive Vim mastery & Corne v4 Colemak-DH trainer, available as a macOS desktop app (Tauri) and web app.
 
+**[Try the Live Web Demo →](https://amoyaw-curtis.github.io/vimprof/)**
+
 ## Screenshots
 
 ### Learning Path
